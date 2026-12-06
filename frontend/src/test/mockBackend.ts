@@ -12,14 +12,26 @@ import type {
   InvestigationStats,
 } from "../lib/api/investigations";
 import type { EventListResponse, EventStats } from "../lib/api/events";
+import type {
+  EvidenceListResponse,
+  EvidenceStats,
+} from "../lib/api/evidence";
 
 export function createDatabaseInfo(overrides: Partial<DatabaseInfo> = {}): DatabaseInfo {
   return {
     connected: true,
     engine: "sqlite",
     location: "C:/Users/analyst/AppData/Roaming/BLACKSITE/blacksite.db",
-    schema_version: "0003",
-    tables: ["app_metadata", "event_tags", "events", "investigations", "schema_migrations"],
+    schema_version: "0004",
+    tables: [
+      "app_metadata",
+      "evidence",
+      "evidence_tags",
+      "event_tags",
+      "events",
+      "investigations",
+      "schema_migrations",
+    ],
     size_bytes: 24576,
     latency_ms: 0.42,
     error: null,
@@ -97,6 +109,24 @@ export const EMPTY_EVENT_LIST: EventListResponse = {
   total_pages: 0,
 };
 
+export const EMPTY_EVIDENCE_STATS: EvidenceStats = {
+  total: 0,
+  total_bytes: 0,
+  recent_7_days: 0,
+  duplicates: 0,
+  by_type: {},
+  by_integrity: {},
+  top_tags: [],
+};
+
+export const EMPTY_EVIDENCE_LIST: EvidenceListResponse = {
+  items: [],
+  page: 1,
+  page_size: 20,
+  total: 0,
+  total_pages: 0,
+};
+
 export const SAMPLE_INVESTIGATION: Investigation = {
   id: "0f4f4f4f-1111-4222-8333-444455556666",
   title: "Operation Nightfall",
@@ -154,6 +184,8 @@ export function mockBackendFetch(options: MockBackendOptions = {}) {
       });
     if (url.includes("/api/events/stats")) return json(eventStats);
     if (url.includes("/api/events")) return json(eventList);
+    if (url.includes("/api/evidence/stats")) return json(EMPTY_EVIDENCE_STATS);
+    if (url.includes("/api/evidence")) return json(EMPTY_EVIDENCE_LIST);
     if (url.endsWith("/api/health/database")) return json(databaseHealth);
     if (url.endsWith("/api/health")) return json(HEALTH);
     if (url.endsWith("/api/system/info")) return json(systemInfo(database));

@@ -94,3 +94,37 @@ EVENT_SORTABLE_FIELDS = ("occurred_at", "created_at", "updated_at", "severity")
 
 #: Severities that warrant attention in workspace summaries.
 ELEVATED_SEVERITIES = (EventSeverity.HIGH, EventSeverity.CRITICAL)
+
+
+class EvidenceType(StrEnum):
+    DOCUMENT = "document"
+    IMAGE = "image"
+    TEXT = "text"
+    LOG = "log"
+    NETWORK = "network"
+    ARCHIVE = "archive"
+    OTHER = "other"
+
+
+class EvidenceStatus(StrEnum):
+    """Analyst review state, independent of file integrity."""
+
+    COLLECTED = "collected"
+    REVIEWED = "reviewed"
+    DISPUTED = "disputed"
+    EXCLUDED = "excluded"
+
+
+class IntegrityStatus(StrEnum):
+    """Result of comparing stored bytes with the hash recorded at import."""
+
+    UNVERIFIED = "unverified"
+    VERIFIED = "verified"
+    MODIFIED = "modified"
+    MISSING = "missing"
+
+
+EVIDENCE_SORTABLE_FIELDS = ("imported_at", "created_at", "title", "file_size")
+
+#: Evidence types the API can preview inline. Everything else is download-only.
+PREVIEWABLE_TEXT_TYPES = (EvidenceType.TEXT, EvidenceType.LOG)

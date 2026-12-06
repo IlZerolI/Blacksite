@@ -5,12 +5,7 @@ intelligence. It is built for defensive, educational and authorised investigativ
 work: organising investigation records, collecting events, reviewing evidence
 provenance and correlating activity.
 
-This repository currently contains **Phase 1 — Project Foundation**,
-**Phase 2 — Investigation Management**, **Phase 3 — Event Management &
-Explorer** and **Phase 4 — Timeline Engine**: a working desktop shell, a local
-FastAPI backend, a migrated SQLite workspace, live health/diagnostics reporting,
-investigation case management, the recording, filtering, editing and review of
-events, and an interactive chronological timeline over those events.
+This repository currently contains **Phase 1 — Project Foundation**, **Phase 2 — Investigation Management**, **Phase 3 — Event Management & Explorer**, **Phase 4 — Timeline Engine** and **Phase 5 — Evidence Management**: a working desktop shell, a local FastAPI backend, a migrated SQLite workspace, live health/diagnostics reporting, investigation case management, the recording, filtering, editing and review of events, an interactive chronological timeline over those events, and secure evidence ingestion with SHA-256 integrity verification.
 
 ## Stack
 
@@ -147,9 +142,13 @@ database.
 | `0001`  | `app_metadata` (schema version, initialisation timestamp)   |
 | `0002`  | `investigations` table and its indexes                      |
 | `0003`  | `events` and `event_tags` tables with their indexes         |
+| `0004`  | `evidence` and `evidence_tags` tables with their indexes   |
 
 Phase 4 adds no schema change: the timeline is a read-only projection over the
 existing `events` table, so event records and their timestamps are preserved.
+Phase 5 stores evidence files in an application-controlled data directory and
+records their metadata, SHA-256 hash, provenance and integrity status in the
+`evidence` table; tags are normalised into `evidence_tags`.
 
 Older workspaces are baselined automatically and upgraded step by step on the
 next start without data loss; existing investigations and metadata are retained.
@@ -177,6 +176,14 @@ next start without data loss; existing investigations and metadata are retained.
 | PATCH  | `/api/events/{id}`                     | Update an event (investigation is immutable)      |
 | DELETE | `/api/events/{id}`                     | Permanently delete an event (204)                 |
 | GET    | `/api/timeline`                        | Chronological projection with density buckets     |
+| GET    | `/api/evidence`                        | Evidence list with search, filters, sorting, pages |
+| GET    | `/api/evidence/stats`                  | Evidence counts and integrity overview            |
+| GET    | `/api/evidence/{id}`                   | Retrieve one evidence record                     |
+| POST   | `/api/investigations/{id}/evidence`   | Import evidence into a case (multipart, 201)     |
+| GET    | `/api/evidence/{id}/content`           | Controlled inline preview (text/image only)       |
+| GET    | `/api/evidence/{id}/download`          | Download the stored original file                |
+| POST   | `/api/evidence/{id}/verify`            | Recompute SHA-256 and report integrity           |
+| DELETE | `/api/evidence/{id}`                   | Permanently delete evidence and stored file (204) |
 | GET    | `/api/docs`                            | OpenAPI documentation (interactive)               |
 
 `GET /api/investigations` query parameters:
@@ -298,9 +305,9 @@ path, status and duration.
 
 ## Scope
 
-Phases 1–4 implement investigations, their events and an interactive timeline
-over those events. Evidence, log analysis, network analysis, correlation and
-reporting are not implemented; their navigation entries are visibly disabled and
-labelled with their milestone so the interface never implies unimplemented
-capabilities. See `DEVELOPMENT_STATUS.md` for the current milestone and the
-roadmap.
+Phases 1–5 implement investigations, their events, an interactive timeline
+over those events and secure evidence management. Log analysis, network
+analysis, correlation and reporting are not implemented; their navigation
+entries are visibly disabled and labelled with their milestone so the interface
+never implies unimplemented capabilities. See `DEVELOPMENT_STATUS.md` for the
+current milestone and the roadmap.

@@ -1,14 +1,13 @@
 # BLACKSITE — Development Status
 
-**Current milestone:** Phase 4 — Timeline Engine (complete)
+**Current milestone:** Phase 5 — Evidence Management (complete)
 **Application version:** 0.1.0
 **API version:** 1
-**Database schema:** 0003 (Phase 4 adds no migration)
+**Database schema:** 0004 (Phase 5 adds `evidence` and `evidence_tags`)
 
-Phases 1 (foundation), 2 (investigation management), 3 (event management and
-explorer) and 4 (timeline engine) are implemented and verified. Evidence, log
-analysis, network analysis, correlation, reporting, settings and packaged
-desktop lifecycle are **not** started.
+Phases 1–5 are implemented and verified. Log analysis, network analysis,
+correlation, reporting, settings and packaged desktop lifecycle are **not**
+started.
 
 ---
 
@@ -139,7 +138,7 @@ investigation still cascades its events and therefore its timeline entries.
 
 | Command | Result |
 | --- | --- |
-| `pytest` (backend) | **Pass** — 87 tests (75 Phase 1–3 + 12 timeline) |
+| `pytest` (backend) | **Pass** — 101 tests (87 Phase 1–4 + 14 evidence) |
 | `ruff check .` (backend) | **Pass** |
 | `tsc --noEmit` (frontend, strict) | **Pass** |
 | `vitest run` (frontend) | **Pass** — 9 files, 53 tests |
@@ -164,6 +163,56 @@ investigation still cascades its events and therefore its timeline entries.
   (`5 events in this case`) with links to the full timeline.
 - No console errors were produced by the timeline. The temporary case was deleted
   and the workspace returned to zero investigations and zero events.
+
+### Phase 5 — Evidence Management
+
+Evidence is now a first-class, investigation-scoped record with secure local
+storage and integrity verification.
+
+**Backend**
+
+- Schema `0004` introduces `evidence` and `evidence_tags`, with foreign keys
+  to `investigations` (cascade delete) and `evidence` (set null on duplicate
+  source), plus indexes on investigation, import time, type, status, integrity,
+  SHA-256 and investigation+imported time.
+- `POST /api/investigations/{id}/evidence` accepts multipart uploads with a
+  25 MiB limit, title/description/type/source/notes/tags/metadata fields.
+- Files are streamed into an application-controlled data directory under a
+  generated 32-byte hex filename; the original filename is metadata only.
+  Extensions, MIME sniffing, path traversal, symlink traversal and oversized
+  uploads are rejected before storage.
+- SHA-256 is computed while streaming. Duplicate content within a case is
+  detected and linked via `duplicate_of_id`.
+- `GET /api/evidence` lists with investigation, search, type, status, integrity,
+  tags, import-date range, sorting and pagination. `GET /api/evidence/stats`
+  reports totals, bytes, recent imports, duplicates, type/integrity breakdowns
+  and top tags.
+- `GET /api/evidence/{id}/content` serves safe inline previews only (text up
+  to 256 KiB or images up to 5 MiB); every other type returns 415.
+  `GET /api/evidence/{id}/download` returns the original file with its original
+  filename.
+- `POST /api/evidence/{id}/verify` recomputes SHA-256 and size and reports
+  `verified`, `modified` or `missing`, with an explicit limitation statement.
+  `DELETE /api/evidence/{id}` removes the database row and stored file.
+
+**Frontend**
+
+- `/evidence` registry with search, type/status/integrity filters, tag and
+  date-range filters, sorting, pagination and a dense table.
+- `/evidence/:id` detail with safe text or image preview, metadata, SHA-256,
+  tags, integrity badge, verify and delete actions, and an explicit
+  unsupported-preview message for other formats.
+- Investigation workspace embeds an evidence panel with counts, integrity
+  overview and recent records.
+- Navigation and module readiness mark Evidence as available.
+
+**Tests**
+
+- Backend evidence suite covers ingestion, hashing, duplicate handling, path
+  traversal, oversize and invalid content, verification of unchanged, modified
+  and missing files, safe content/download responses, listing filters,
+  statistics, scoping, cascade deletion and migration baselining.
+- Frontend typecheck, Vitest (9 files, 53 tests) and production build pass.
 
 ## Known limitations
 

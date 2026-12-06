@@ -25,13 +25,15 @@ describe("overview page", () => {
     mockBackendFetch();
     renderOverview();
 
-    expect(await screen.findByText("0003")).toBeInTheDocument();
+    expect(await screen.findByText("0004")).toBeInTheDocument();
     expect(
-      screen.getByText("app_metadata, event_tags, events, investigations, schema_migrations"),
+      screen.getByText(
+        "app_metadata, evidence, evidence_tags, event_tags, events, investigations, schema_migrations",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText("3.13.14")).toBeInTheDocument();
     expect(screen.getByText("SQLITE OK")).toBeInTheDocument();
-    expect(screen.getByText("4 of 11 modules implemented")).toBeInTheDocument();
+    expect(screen.getByText("5 of 11 modules implemented")).toBeInTheDocument();
   });
 
   it("shows real investigation counts and recent cases", async () => {

@@ -77,6 +77,8 @@ class Settings(BaseSettings):
     database_url: str | None = None
     data_dir: Path = Field(default_factory=default_data_dir)
     cors_origins: list[str] = Field(default_factory=list)
+    evidence_max_bytes: int = Field(default=50 * 1024 * 1024, ge=1024, le=1024**3)
+    evidence_text_preview_bytes: int = Field(default=200_000, ge=1024, le=2 * 1024**2)
 
     @field_validator("api_host")
     @classmethod
@@ -130,9 +132,15 @@ class Settings(BaseSettings):
         return f"sqlite:///{self.database_path.as_posix()}"
 
     @property
+    def evidence_dir(self) -> Path:
+        """Application-controlled directory for ingested evidence files."""
+        return self.data_dir / "evidence"
+
+    @property
     def is_test(self) -> bool:
         return self.environment == "test"
 
     def ensure_directories(self) -> None:
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
+        self.evidence_dir.mkdir(parents=True, exist_ok=True)

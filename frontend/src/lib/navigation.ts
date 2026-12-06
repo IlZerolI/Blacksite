@@ -81,7 +81,7 @@ export const NAVIGATION: readonly NavigationItem[] = [
     path: "/evidence",
     icon: Archive,
     group: "Analysis",
-    status: "planned",
+    status: "available",
     phase: 5,
     description: "Evidence registry, provenance and integrity hashes.",
   },

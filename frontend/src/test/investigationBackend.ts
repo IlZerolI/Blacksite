@@ -193,6 +193,22 @@ export function mockInvestigationBackend(
       return json({ items: [], page: 1, page_size: 5, total: 0, total_pages: 0 });
     }
 
+    if (url.pathname === "/api/evidence/stats") {
+      return json({
+        total: 0,
+        total_bytes: 0,
+        recent_7_days: 0,
+        duplicates: 0,
+        by_type: {},
+        by_integrity: {},
+        top_tags: [],
+      });
+    }
+
+    if (url.pathname === "/api/evidence") {
+      return json({ items: [], page: 1, page_size: 20, total: 0, total_pages: 0 });
+    }
+
     if (url.pathname === "/api/investigations" && method === "GET") {
       return json(listResponse(items, url));
     }

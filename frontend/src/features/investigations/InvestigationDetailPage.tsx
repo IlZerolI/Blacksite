@@ -18,6 +18,7 @@ import {
 import { formatUtcTimestamp } from "../../lib/format";
 import { InvestigationEditForm } from "./components/InvestigationEditForm";
 import { InvestigationEventsPanel } from "../events/components/InvestigationEventsPanel";
+import { InvestigationEvidencePanel } from "../evidence/components/InvestigationEvidencePanel";
 import { InvestigationTimelinePanel } from "../timeline/components/InvestigationTimelinePanel";
 import {
   InvestigationPriorityBadge,
@@ -258,6 +259,8 @@ export function InvestigationDetailPage() {
 
           <InvestigationTimelinePanel investigation={data} />
 
+          <InvestigationEvidencePanel investigation={data} />
+
           <Panel title="Record control">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="max-w-md">
@@ -287,7 +290,7 @@ export function InvestigationDetailPage() {
           </Panel>
           <p className="px-1 font-mono text-3xs leading-relaxed text-faint/70">
             Events recorded in this case are listed above with real counts. Evidence and
-            timeline reconstruction attach in later phases.
+            timeline reconstruction attach to this case where available.
           </p>
         </div>
       </div>

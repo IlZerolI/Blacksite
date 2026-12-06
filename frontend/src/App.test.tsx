@@ -36,9 +36,11 @@ describe("application shell", () => {
 
     expect(screen.getByRole("link", { name: /Timeline/ })).toBeInTheDocument();
 
-    const evidence = screen.getByTitle(/Evidence registry, provenance/);
-    expect(evidence).toHaveAttribute("aria-disabled", "true");
-    expect(screen.queryByRole("link", { name: /Evidence/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /Evidence/ })).toBeInTheDocument();
+
+    const logs = screen.getByTitle(/Import and normalise structured log datasets/);
+    expect(logs).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByRole("link", { name: /Log Analysis/ })).toBeNull();
   });
 
   it("shows the live backend connection indicator", async () => {

@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Path, Query, Response, status
 
-from app.api.deps import SessionDep
+from app.api.deps import SessionDep, SettingsDep
 from app.core.errors import NotFoundError
 from app.db.models.enums import SORTABLE_FIELDS, InvestigationPriority, InvestigationStatus
 from app.schemas.investigation import (
@@ -18,7 +18,9 @@ from app.schemas.investigation import (
     InvestigationStatsResponse,
     InvestigationUpdate,
 )
+from app.services import evidence as evidence_service
 from app.services import investigations as service
+from app.services.evidence_storage import EvidenceStorage
 
 router = APIRouter(prefix="/investigations", tags=["investigations"])
 
@@ -155,8 +157,15 @@ def restore_investigation(
     summary="Permanently delete an investigation",
 )
 def delete_investigation(
-    investigation_id: InvestigationId, session: SessionDep
+    investigation_id: InvestigationId, session: SessionDep, settings: SettingsDep
 ) -> Response:
     investigation = _require(session, investigation_id)
+    storage = EvidenceStorage(
+        settings.evidence_dir,
+        max_bytes=settings.evidence_max_bytes,
+        preview_bytes=settings.evidence_text_preview_bytes,
+    )
+    # Remove stored files before the database rows cascade away.
+    evidence_service.delete_investigation_files(session, storage, investigation.id)
     service.delete_investigation(session, investigation)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

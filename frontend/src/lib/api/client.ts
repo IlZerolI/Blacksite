@@ -36,6 +36,7 @@ export function getApiBaseUrl(): string {
 interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   body?: unknown;
+  formData?: FormData;
   signal?: AbortSignal;
   timeoutMs?: number;
   headers?: Record<string, string>;
@@ -89,10 +90,17 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       method: options.method ?? "GET",
       headers: {
         Accept: "application/json",
-        ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(options.body !== undefined && options.formData === undefined
+          ? { "Content-Type": "application/json" }
+          : {}),
         ...options.headers,
       },
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body:
+        options.formData !== undefined
+          ? options.formData
+          : options.body !== undefined
+            ? JSON.stringify(options.body)
+            : undefined,
       signal: controller.signal,
       credentials: "omit",
       cache: "no-store",

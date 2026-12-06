@@ -17,11 +17,18 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from app.core.logging import get_logger
 from app.db.base import Base, utc_now
-from app.db.models import AppMetadata, Event, EventTag, Investigation
+from app.db.models import (
+    AppMetadata,
+    Event,
+    EventTag,
+    Evidence,
+    EvidenceTag,
+    Investigation,
+)
 
 logger = get_logger(__name__)
 
-SCHEMA_VERSION = "0003"
+SCHEMA_VERSION = "0004"
 SCHEMA_VERSION_KEY = "schema.version"
 INITIALIZED_AT_KEY = "schema.initialized_at"
 
@@ -55,10 +62,16 @@ def _apply_0003(engine: Engine) -> None:
     EventTag.__table__.create(engine, checkfirst=True)
 
 
+def _apply_0004(engine: Engine) -> None:
+    Evidence.__table__.create(engine, checkfirst=True)
+    EvidenceTag.__table__.create(engine, checkfirst=True)
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     Migration("0001", "system metadata", _apply_0001),
     Migration("0002", "investigations", _apply_0002),
     Migration("0003", "events", _apply_0003),
+    Migration("0004", "evidence", _apply_0004),
 )
 
 
