@@ -7,15 +7,15 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { Settings2 } from "lucide-react";
 import { Panel } from "../../components/ui/Panel";
 import { Spinner } from "../../components/ui/Spinner";
-import { ApiError } from "../../lib/api/client";
+import { ApiError, request } from "../../lib/api/client";
 import { APP_PHASE } from "../../lib/version";
 
 interface SystemInfo {
-  app_name?: string;
+  name?: string;
   version?: string;
   api_version?: string;
   environment?: string;
-  database?: { schema_version?: string; engine?: string };
+  database?: { schema_version?: string; location?: string };
 }
 
 export function SettingsPage() {
@@ -27,9 +27,7 @@ export function SettingsPage() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch("/api/system/info");
-      if (!response.ok) throw new ApiError("Unable to load system info.", { status: response.status });
-      const data = (await response.json()) as SystemInfo;
+      const data = await request<SystemInfo>("/api/system/info");
       setInfo(data);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "Unable to load settings.");
@@ -63,7 +61,7 @@ export function SettingsPage() {
           <dl className="space-y-2 text-2xs">
             <div className="flex justify-between gap-4">
               <dt className="text-faint">Application</dt>
-              <dd className="font-mono text-ink">{info.app_name ?? "BLACKSITE"}</dd>
+              <dd className="font-mono text-ink">{info.name ?? "BLACKSITE"}</dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-faint">Version</dt>
@@ -82,8 +80,8 @@ export function SettingsPage() {
               <dd className="font-mono text-ink">{info.environment ?? "unknown"}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-faint">Database engine</dt>
-              <dd className="font-mono text-ink">{info.database?.engine ?? "unknown"}</dd>
+              <dt className="text-faint">Database location</dt>
+              <dd className="font-mono text-ink">{info.database?.location ?? "unknown"}</dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-faint">Schema version</dt>
