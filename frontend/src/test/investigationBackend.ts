@@ -162,7 +162,21 @@ export function mockInvestigationBackend(
       return json(statsOf(items));
     }
 
-    // Detail pages embed the events panel; answer its empty-state queries.
+    // Detail pages embed the events and timeline panels; answer their empty queries.
+    if (url.pathname === "/api/timeline") {
+      return json({
+        events: [],
+        total: 0,
+        returned: 0,
+        truncated: false,
+        range_start: null,
+        range_end: null,
+        bucket: "month",
+        buckets: [],
+        undated: 0,
+      });
+    }
+
     if (url.pathname === "/api/events/stats") {
       return json({
         total: 0,

@@ -18,6 +18,7 @@ import {
 import { formatUtcTimestamp } from "../../lib/format";
 import { InvestigationEditForm } from "./components/InvestigationEditForm";
 import { InvestigationEventsPanel } from "../events/components/InvestigationEventsPanel";
+import { InvestigationTimelinePanel } from "../timeline/components/InvestigationTimelinePanel";
 import {
   InvestigationPriorityBadge,
   InvestigationStatusBadge,
@@ -254,6 +255,8 @@ export function InvestigationDetailPage() {
           )}
 
           <InvestigationEventsPanel investigation={data} />
+
+          <InvestigationTimelinePanel investigation={data} />
 
           <Panel title="Record control">
             <div className="flex flex-wrap items-start justify-between gap-3">

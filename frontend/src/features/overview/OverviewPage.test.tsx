@@ -31,7 +31,7 @@ describe("overview page", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("3.13.14")).toBeInTheDocument();
     expect(screen.getByText("SQLITE OK")).toBeInTheDocument();
-    expect(screen.getByText("3 of 11 modules implemented")).toBeInTheDocument();
+    expect(screen.getByText("4 of 11 modules implemented")).toBeInTheDocument();
   });
 
   it("shows real investigation counts and recent cases", async () => {

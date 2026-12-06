@@ -71,7 +71,7 @@ export const NAVIGATION: readonly NavigationItem[] = [
     path: "/timeline",
     icon: ScrollText,
     group: "Workspace",
-    status: "planned",
+    status: "available",
     phase: 4,
     description: "Chronological reconstruction of investigation activity.",
   },

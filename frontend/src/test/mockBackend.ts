@@ -140,6 +140,18 @@ export function mockBackendFetch(options: MockBackendOptions = {}) {
 
     if (url.includes("/api/investigations/stats")) return json(stats);
     if (url.includes("/api/investigations")) return json(list);
+    if (url.includes("/api/timeline"))
+      return json({
+        events: [],
+        total: 0,
+        returned: 0,
+        truncated: false,
+        range_start: null,
+        range_end: null,
+        bucket: "month",
+        buckets: [],
+        undated: 0,
+      });
     if (url.includes("/api/events/stats")) return json(eventStats);
     if (url.includes("/api/events")) return json(eventList);
     if (url.endsWith("/api/health/database")) return json(databaseHealth);

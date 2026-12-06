@@ -9,6 +9,7 @@ import type {
   EventSourceType,
   EventStats,
 } from "../lib/api/events";
+import type { TimelineBucketWidth } from "../lib/api/timeline";
 import type { Investigation } from "../lib/api/investigations";
 
 let sequence = 0;
@@ -225,6 +226,58 @@ export function mockEventBackend(
       ? (JSON.parse(String(init.body)) as Record<string, unknown>)
       : undefined;
     requests.push({ method, url: `${url.pathname}${url.search}`, body });
+
+    if (url.pathname === "/api/timeline" && method === "GET") {
+      const scoped = url.searchParams.get("investigation_id");
+      if (scoped && !investigations.some((item) => item.id === scoped)) {
+        return notFound("investigation", scoped);
+      }
+      const from = url.searchParams.get("occurred_from");
+      const to = url.searchParams.get("occurred_to");
+      const requested = url.searchParams.get("bucket") ?? "auto";
+      const width: TimelineBucketWidth = requested === "auto" ? "day" : (requested as TimelineBucketWidth);
+      const order = url.searchParams.get("order") === "desc" ? "desc" : "asc";
+      const limit = Number(url.searchParams.get("limit") ?? "1000");
+
+      const filtered = events
+        .filter((event) => !scoped || event.investigation_id === scoped)
+        .filter((event) => !from || event.occurred_at >= from)
+        .filter((event) => !to || event.occurred_at <= to)
+        .sort((left, right) => {
+          const result =
+            left.occurred_at.localeCompare(right.occurred_at) ||
+            left.id.localeCompare(right.id);
+          return order === "asc" ? result : -result;
+        });
+
+      const returned = filtered.slice(0, limit);
+      const counts = new Map<string, number>();
+      for (const event of filtered) {
+        const key =
+          width === "hour"
+            ? `${event.occurred_at.slice(0, 13)}:00:00Z`
+            : width === "month"
+              ? event.occurred_at.slice(0, 7)
+              : width === "week"
+                ? event.occurred_at.slice(0, 10)
+                : event.occurred_at.slice(0, 10);
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+
+      return json({
+        events: returned,
+        total: filtered.length,
+        returned: returned.length,
+        truncated: filtered.length > returned.length,
+        range_start: filtered[0]?.occurred_at ?? null,
+        range_end: filtered[filtered.length - 1]?.occurred_at ?? null,
+        bucket: width,
+        buckets: [...counts.entries()]
+          .sort(([left], [right]) => left.localeCompare(right))
+          .map(([key, count]) => ({ key, count })),
+        undated: 0,
+      });
+    }
 
     const eventStats = url.pathname === "/api/events/stats";
     if (eventStats && method === "GET") {

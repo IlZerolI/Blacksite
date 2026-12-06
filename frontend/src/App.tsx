@@ -8,6 +8,7 @@ import { InvestigationsPage } from "./features/investigations/InvestigationsPage
 import { InvestigationDetailPage } from "./features/investigations/InvestigationDetailPage";
 import { EventsExplorerPage } from "./features/events/EventsExplorerPage";
 import { EventDetailPage } from "./features/events/EventDetailPage";
+import { TimelinePage } from "./features/timeline/TimelinePage";
 import { BackendStatusProvider } from "./providers/BackendStatusProvider";
 
 /** Routed application content, exported separately for tests. */
@@ -20,6 +21,7 @@ export function AppRoutes() {
         <Route path="/investigations/:investigationId" element={<InvestigationDetailPage />} />
         <Route path="/events" element={<EventsExplorerPage />} />
         <Route path="/events/:eventId" element={<EventDetailPage />} />
+        <Route path="/timeline" element={<TimelinePage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </AppShell>

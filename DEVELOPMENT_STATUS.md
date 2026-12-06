@@ -1,230 +1,195 @@
 # BLACKSITE — Development Status
 
-**Current milestone:** Phase 3 — Event Management & Explorer (complete)
+**Current milestone:** Phase 4 — Timeline Engine (complete)
 **Application version:** 0.1.0
 **API version:** 1
-**Database schema:** 0003
+**Database schema:** 0003 (Phase 4 adds no migration)
 
-Phases 1 (foundation), 2 (investigation management) and 3 (event management and
-explorer) are implemented and verified. Timelines, evidence, correlation and
-reporting are **not** started.
-
----
-
-## Phase 3 summary
-
-Events are now first-class records inside investigations. They are stored in
-SQLite with validated categories, severities, confidence levels, sources, tags
-and structured metadata, exposed through a filtered API, and reviewed in a
-dedicated Event Explorer, on each investigation workspace and on the overview.
-
-### Database
-
-- New `events` table:
-  - `id` — UUID primary key (string, 36)
-  - `investigation_id` — foreign key to `investigations.id`, `ON DELETE CASCADE`
-  - `title`, `description`, `event_type`
-  - `category`, `severity`, `confidence`, `source_type` — string enums with
-    CHECK constraints
-  - `occurred_at`, `created_at`, `updated_at` — UTC timestamps
-  - `source_name`, `source_reference`, `location`
-  - `metadata` — JSON object, validated before storage
-  - Indexes on investigation, occurred/created/updated timestamps, category,
-    severity, confidence, source type, and a composite
-    `(investigation_id, occurred_at)` index
-- New `event_tags` table — normalised tags (`event_id`, `tag`) with cascade
-  deletion and an index on `tag`, so tag filtering is exact and indexable.
-- Migration `0003` creates both tables. Migration `0002` workspaces upgrade in
-  place; no workspace is ever recreated or wiped. Foreign-key enforcement makes
-  orphan events impossible and cascades event deletion when an investigation is
-  deleted.
-
-### API
-
-Implemented in `backend/app/api/routes/events.py`, `services/events.py` and
-`schemas/event.py`. Business logic (filtering, sorting, stats, writability
-checks, transactions) lives in the service layer.
-
-| Method | Path                               | Behaviour |
-| ------ | ---------------------------------- | --------- |
-| GET    | `/api/investigations/{id}/events`  | Scoped list; 404 for an unknown investigation |
-| POST   | `/api/investigations/{id}/events`  | Create inside a case (201); rejects archived cases |
-| GET    | `/api/events`                      | Global list with all filters, sorting and pagination |
-| GET    | `/api/events/stats`                | Total, last 7 days, high, critical, severity/category counts, top tags; optional `investigation_id` |
-| GET    | `/api/events/{id}`                 | Event with its investigation summary |
-| PATCH  | `/api/events/{id}`                 | Partial update; rejects nulls, empty payloads and investigation reassignment |
-| DELETE | `/api/events/{id}`                 | Permanent delete (204) |
-
-Filters: investigation, search (title + description, wildcards escaped), category,
-event type (case-insensitive), severity, confidence, source type, repeated tags
-(any match), and an occurred-at date range. Sorting: occurred at, created at,
-updated at, severity. Pagination matches Phase 2 (`page`, `page_size`, `total`,
-`total_pages`).
-
-Validation: UTC timestamps (naive input treated as UTC), plausible year range
-1970–2100, trimmed required fields, enum rejection, normalised tags (lower case,
-deduplicated, 20 × 32 characters, restricted character set), and structured
-metadata (JSON object, ≤25 keys, depth ≤3, ≤8 KB). Errors use the shared
-envelope (`validation_error`, `investigation_not_found`, `event_not_found`,
-`investigation_archived`, `invalid_date_range`).
-
-Archived investigations are read-only for event writes (409
-`investigation_archived`) while their events remain readable. Tags are loaded
-with `selectinload` and lists join investigations up front to avoid N+1 queries.
-
-### Frontend
-
-- **Event Explorer** (`/events`): dense registry with search, investigation,
-  category, severity, confidence, source, tag and date-range filters; five sort
-  modes; pagination; severity quick-filter chips with live counts; top-tag chips;
-  loading skeletons; error and retry; empty states for both "no events" and "no
-  matches"; notice after a successful creation.
-- **Record event dialog**: investigation selection (locked when launched from a
-  case), title, description, category, event type with suggestions, local
-  date/time (stored as UTC), severity, confidence, source type/name/reference,
-  location, tags and JSON metadata. Client validation, per-field server error
-  mapping, focus trap, Escape handling and focus restoration.
-- **Event detail** (`/events/:id`): description, event metadata, investigation
-  link, occurred/created/updated timestamps, source provenance, tags, severity,
-  confidence, expandable structured metadata, inline editing that preserves
-  creation time and unsaved input on failure, and permanent delete with
-  confirmation.
-- **Investigation workspace**: an Events panel with real totals, high+critical
-  count, records added in the last 7 days, category distribution with
-  proportional bars, severity distribution, five most recent events, a record
-  button pre-bound to the case, and a link into the explorer scoped to that
-  investigation. Archived cases show the panel as read-only.
-- **Overview**: real event totals, events added in the last 7 days, high and
-  critical counts, and the five most recent events with links to event and case.
-- Navigation: Event Explorer is an available Phase 3 module; Timeline and later
-  modules remain visibly disabled.
-- Reused the existing `Modal`, `ConfirmDialog`, `Field`, `Panel`, `Badge`,
-  `DetailRows` primitives and the shared API error handling. No new dependencies.
+Phases 1 (foundation), 2 (investigation management), 3 (event management and
+explorer) and 4 (timeline engine) are implemented and verified. Evidence, log
+analysis, network analysis, correlation, reporting, settings and packaged
+desktop lifecycle are **not** started.
 
 ---
 
-## Files created or changed in Phase 3
+## Phase summary
+
+### Phase 1 — Foundation
+
+Tauri 2 desktop shell, React 19 + TypeScript + Vite + Tailwind UI, local FastAPI
+backend bound to loopback, SQLite (WAL, foreign keys) with an in-process
+versioned migration runner, structured request logging, health/database/system
+endpoints, strict configuration validation and the initial design system.
+Schema `0001` introduces `app_metadata` and `schema_migrations`.
+
+### Phase 2 — Investigation management
+
+Investigation CRUD with validated title/description, status transitions,
+priority, search, sorting, pagination, archiving/restoration and workspace
+statistics. Schema `0002` introduces `investigations` and its indexes. Archived
+cases are read-only and excluded from default lists.
+
+### Phase 3 — Event management and explorer
+
+Events belong to an investigation and carry validated category, event type,
+severity, confidence, source type/name/reference, location, normalised tags and
+structured metadata (≤25 keys, depth 3, 8 KB). Schema `0003` introduces `events`
+and `event_tags` with cascade deletion, foreign-key enforcement and filter
+indexes. Global and investigation-scoped endpoints provide filtering, sorting,
+pagination and statistics. The Event Explorer, event detail page, creation/edit
+dialogs, workspace Events panel and overview event panel are implemented.
+Event `occurred_at` is immutable in meaning but editable in value; the
+investigation association is immutable.
+
+### Phase 4 — Timeline Engine
+
+The timeline is a read-only projection over the existing event records. It adds
+no tables or columns and never rewrites event timestamps; deleting an
+investigation still cascades its events and therefore its timeline entries.
+
+**Backend**
+
+- `GET /api/timeline` with investigation, search, category, event type,
+  severity, confidence, source, repeated-tag and occurred-at range filters.
+- Ascending or descending chronological order with a stable id tiebreaker, so
+  identical timestamps and repeated requests produce a deterministic sequence.
+- Density buckets over **all matching events** (not only the returned page) in
+  `hour`, `day`, `week` or `month` widths; `auto` adapts to the range span.
+- Range bounds (`range_start`, `range_end`), `total`, `returned`, `truncated`,
+  explicit `undated: 0` and a 1–2000 result cap (default 1000).
+- Inverted ranges return `400 invalid_date_range`; unknown investigations return
+  404; invalid vocabulary, bucket, order or limit values return 422.
+- The query reuses the Event Explorer's filter builder, so the two modules can
+  never disagree about which records match.
+
+**Frontend**
+
+- Dedicated `/timeline` module with 24-hour, 7-day, 30-day, custom and all-event
+  ranges; older/newer window navigation for relative ranges.
+- Clickable density chart: selecting a bucket zooms to that period, with
+  earlier/later navigation, widening and a clear-zoom control.
+- UTC or local presentation timezone, ascending/descending order, search,
+  investigation, category, severity, confidence, source and tag filters.
+- Day-grouped chronology with severity-coloured markers, category and severity
+  labels, investigation context and timezone-aware times.
+- Selecting a marker opens an in-page detail panel with record metadata and links
+  to the full event and its investigation; the page never substitutes a mock
+  detail.
+- Rendering is bounded: at most 80 rows initially with an explicit "show more"
+  control, and the density chart is condensed to at most 72 bars.
+- Loading skeletons, error/retry, empty states, truncation warning and a note
+  when no events fall inside the range.
+- The investigation workspace embeds a compact chronology (six most recent
+  events, real total, link into the scoped full timeline). The overview module
+  readiness and navigation now mark Timeline as available.
+
+**Tests**
+
+- Backend timeline suite covers chronological ordering from out-of-order
+  writes, identical timestamps, date-range filtering and bounds, case scoping
+  and missing cases, all inherited filters, day buckets, automatic bucket
+  selection, truncation, empty responses, parameter validation and deletion
+  visibility.
+- Frontend model tests cover stable ordering, non-mutation, date grouping in
+  both directions, UTC formatting, invalid timestamps, preset windows, bucket
+  geometry (hour/day/week/month) and density condensation.
+- Existing application-shell and overview tests were updated for the newly
+  available module; Phase 1–3 suites continue to pass.
+
+---
+
+## Files created or changed in Phase 4
 
 **Backend (new)**
 
-- `app/db/models/event.py`
-- `app/schemas/event.py`
-- `app/services/events.py`
-- `app/api/routes/events.py`
-- `tests/test_events.py`
+- `app/schemas/timeline.py`
+- `app/services/timeline.py`
+- `app/api/routes/timeline.py`
+- `tests/test_timeline.py`
 
 **Backend (changed)**
 
-- `app/db/models/enums.py` — event categories, severities, confidence levels,
-  source types and ranks
-- `app/db/models/__init__.py` — registers `Event`, `EventTag`
-- `app/db/migrations.py` — schema `0003`, event tables
-- `app/main.py` — mounts global and investigation-scoped event routers
-- `tests/test_health.py`, `tests/test_investigations.py` — schema `0003` and
-  migration ledger expectations
+- `app/main.py` — mounts the timeline router
 
 **Frontend (new)**
 
-- `lib/api/events.ts`, `lib/datetime.ts`
-- `features/events/{EventsExplorerPage,EventDetailPage}.tsx`
-- `features/events/{meta,errors,form,hooks}.ts`
-- `features/events/components/{EventTable,EventFields,CreateEventDialog,EventEditForm,InvestigationEventsPanel}.tsx`
-- `features/overview/components/EventsPanel.tsx`
-- Tests: `EventsExplorerPage.test.tsx`, `EventDetailPage.test.tsx`,
-  `InvestigationEvents.test.tsx`, `test/eventBackend.ts`
+- `lib/api/timeline.ts`
+- `features/timeline/TimelinePage.tsx`
+- `features/timeline/{model,hooks}.ts`
+- `features/timeline/components/InvestigationTimelinePanel.tsx`
+- `features/timeline/model.test.ts`
 
 **Frontend (changed)**
 
-- `App.tsx` — `/events` and `/events/:eventId` routes
-- `lib/navigation.ts` — Event Explorer available (Phase 3)
+- `App.tsx` — `/timeline` route
+- `lib/navigation.ts` — Timeline available (Phase 4)
 - `lib/version.ts` — milestone label
-- `features/overview/OverviewPage.tsx` — event panel
-- `features/investigations/InvestigationDetailPage.tsx` — events section
-- `test/mockBackend.ts`, `test/investigationBackend.ts` — event endpoints
-- `App.test.tsx`, `features/overview/OverviewPage.test.tsx` — updated
-  expectations and event coverage
+- `features/investigations/InvestigationDetailPage.tsx` — timeline panel
+- `test/{eventBackend,investigationBackend,mockBackend}.ts` — timeline responses
+- `App.test.tsx`, `features/overview/OverviewPage.test.tsx` — module readiness
 
 **Docs**
 
-- `README.md` — phase scope, schema `0003`, event endpoints and rules
+- `README.md` — Phase 4 scope, timeline endpoint and rules
 - `DEVELOPMENT_STATUS.md` — this file
 
 ---
 
-## Tests executed
+## Cumulative test results
 
 | Command | Result |
 | --- | --- |
-| `pytest` (backend) | **Pass** — 75 tests |
+| `pytest` (backend) | **Pass** — 87 tests (75 Phase 1–3 + 12 timeline) |
 | `ruff check .` (backend) | **Pass** |
 | `tsc --noEmit` (frontend, strict) | **Pass** |
-| `vitest run` (frontend) | **Pass** — 8 files, 40 tests |
-| `vite build` | **Pass** — 407.31 kB JS / 32.04 kB CSS (120 kB / 6.8 kB gzip) |
+| `vitest run` (frontend) | **Pass** — 9 files, 53 tests |
+| `vite build` | **Pass** — 431.41 kB JS / 34.54 kB CSS (125.51 kB / 7.11 kB gzip) |
 | `npm run verify` | **Pass** — exit 0 |
 
-New backend coverage (30 tests): create defaults/full payloads and persistence,
-missing investigation, archived investigation rejection, scalar/enum/unknown
-field validation, date parsing and bounds, tag normalisation and limits, metadata
-shape/size/depth validation, investigation-scoped listing, global investigation
-filter, search, category/severity/confidence/source/event-type filters, tag
-filtering (including repeated tags), date range and invalid range, occurred and
-severity sorting, updated-at sorting, pagination, 404 envelopes, update semantics
-(created_at preserved, tags/metadata replaced, reassignment refused, null/empty
-patch refused), archived read-only behaviour, tag cleanup on delete, cascade
-delete with investigations, global and scoped stats, fresh database tables,
-restart persistence, Phase 2 → Phase 3 migration without data loss, and direct
-foreign-key rejection of orphan events.
+## Live verification (Phase 4)
 
-New frontend coverage (15 tests): registry rendering with all classifications,
-empty state, severity quick filter, workspace pre-filter link, creation with
-client validation and persistence, server field errors, load failure retry,
-pagination, detail metadata/metadata JSON/source display, edit preserving
-creation time, delete confirmation and navigation, missing event, workspace
-counts and recent events, and recording an event pre-bound to a case.
-
-Regression: all Phase 1 and Phase 2 tests still pass; module readiness and
-database summaries were updated for schema `0003`.
-
-## Live verification
-
-- The real workspace migrated on startup: `applying migration 0003 (events)`
-  against the existing Phase 2 database; schema `0003` with tables
-  `app_metadata, event_tags, events, investigations, schema_migrations`.
-- Created a case and event through the Event Explorer dialog; verified
-  classification, source, tags and metadata were stored, event time converted to
-  UTC, and the registry, severity chips and top-tag chips updated.
-- Opened the event detail page; edited title, severity and location; confirmed
-  `created_at` was preserved, `updated_at` advanced, and the notice appeared.
-- Created a second event from the investigation workspace with a locked
-  investigation; confirmed counts, category distribution, severity distribution
-  and recent list updated.
-- Overview showed `2 recorded across the workspace`, high 1 / critical 0, and
-  both recent events with links.
-- Deleted an event from its detail page and returned to the explorer with one
-  event remaining.
-- Archived the case: event reads still worked (200) while a patch returned 409
-  `investigation_archived`. Restored the case, then deleted it; its events
-  cascaded to zero (`/api/events/stats` total 0). No verification records remain.
+- Restarted the real backend; `/api/timeline` returned 200 against the existing
+  workspace without any migration or data change.
+- Created a temporary case with five events recorded out of chronological order,
+  including two events sharing one timestamp.
+- `GET /api/timeline?order=asc&bucket=day` returned the five events oldest-first,
+  with identical-timestamp events in a stable id order and daily buckets
+  `12-01:1, 12-02:1, 12-03:1, 12-04:2`.
+- Case-scoped descending request reported `total 5`, `returned 2`,
+  `truncated true`; severity filtering returned only the critical record.
+- In the running interface: markers rendered grouped by day, selecting a marker
+  opened its real record detail, clicking the `12-04` density bar narrowed the
+  range to `2026-12-04 00:00 — 2026-12-05 00:00` with hourly density and two
+  events, and the investigation workspace showed the embedded timeline
+  (`5 events in this case`) with links to the full timeline.
+- No console errors were produced by the timeline. The temporary case was deleted
+  and the workspace returned to zero investigations and zero events.
 
 ## Known limitations
 
-1. The Event Explorer caps investigation selection at 100 cases (the existing
-   investigations list limit) when choosing a parent case.
-2. Event types are free-form strings rather than a managed vocabulary; this keeps
-   ingestion flexible but permits inconsistent naming.
-3. Events cannot be moved between investigations by design; correcting a mistake
-   requires deleting and re-recording the event.
-4. There is no event history/audit trail; edits overwrite the previous values.
-5. Search covers title and description only, not metadata or tags (tags have a
-   dedicated filter).
-6. `recent_7_days` counts records created in the last week, not events whose
-   occurred-at timestamp is in the last week.
-7. Deleting an investigation permanently deletes its events, as required for
-   referential integrity; the delete confirmation names this behaviour implicitly
-   but does not list the event count.
-8. The desktop bundle still does not start the backend itself (Phase 10 sidecar
-   work); installer artifacts were not produced in this phase.
+1. The timeline caps a single response at 2000 events (default request 1000) and
+   reports truncation rather than paging through an unbounded series. Narrowing
+   the range is the supported way to see every event.
+2. Custom ranges use whole local days (`<input type="date">`), while bucket zoom
+   preserves precise hour boundaries. A custom range therefore cannot express a
+   sub-day window without zooming.
+3. Week buckets follow SQLite's `%W` definition (Monday-based, with the days
+   before the first Monday in week `00`); the bucket-click range uses the same
+   convention.
+4. Presentation timezone is a UTC/local toggle, not an arbitrary IANA zone
+   picker. Stored and compared timestamps are always UTC.
+5. Events cannot be undated (schema requirement), so "missing timestamp"
+   handling is explicit rejection at write time and `undated: 0` on read, not a
+   separate undated lane.
+6. The timeline is derived on every request; there is no materialised index or
+   cache. This keeps it consistent with events but costs a grouped query over
+   the filtered set for very large workspaces.
+7. Phase 3 limitations still apply: free-form event types, no audit trail, no
+   event reassignment, search excludes tags/metadata, and the case delete
+   confirmation does not enumerate cascaded events.
+8. The desktop bundle still does not start the backend itself (Phase 10);
+   installer artifacts were not produced in this phase.
 
 ## Next phase (not started)
 
-Phase 4 — Timeline. Awaiting authorisation.
+Phase 5 — Evidence Management. Awaiting authorisation.

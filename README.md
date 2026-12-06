@@ -6,11 +6,11 @@ work: organising investigation records, collecting events, reviewing evidence
 provenance and correlating activity.
 
 This repository currently contains **Phase 1 — Project Foundation**,
-**Phase 2 — Investigation Management** and **Phase 3 — Event Management &
-Explorer**: a working desktop shell, a local FastAPI backend, a migrated SQLite
-workspace, live health/diagnostics reporting, investigation case management, and
-the recording, filtering, editing and review of events inside investigations
-from a dedicated Event Explorer.
+**Phase 2 — Investigation Management**, **Phase 3 — Event Management &
+Explorer** and **Phase 4 — Timeline Engine**: a working desktop shell, a local
+FastAPI backend, a migrated SQLite workspace, live health/diagnostics reporting,
+investigation case management, the recording, filtering, editing and review of
+events, and an interactive chronological timeline over those events.
 
 ## Stack
 
@@ -148,6 +148,9 @@ database.
 | `0002`  | `investigations` table and its indexes                      |
 | `0003`  | `events` and `event_tags` tables with their indexes         |
 
+Phase 4 adds no schema change: the timeline is a read-only projection over the
+existing `events` table, so event records and their timestamps are preserved.
+
 Older workspaces are baselined automatically and upgraded step by step on the
 next start without data loss; existing investigations and metadata are retained.
 
@@ -173,6 +176,7 @@ next start without data loss; existing investigations and metadata are retained.
 | GET    | `/api/events/{id}`                     | Retrieve one event with its investigation         |
 | PATCH  | `/api/events/{id}`                     | Update an event (investigation is immutable)      |
 | DELETE | `/api/events/{id}`                     | Permanently delete an event (204)                 |
+| GET    | `/api/timeline`                        | Chronological projection with density buckets     |
 | GET    | `/api/docs`                            | OpenAPI documentation (interactive)               |
 
 `GET /api/investigations` query parameters:
@@ -236,6 +240,33 @@ Event rules:
   readable. Deleting an investigation deletes its events through the database
   foreign key.
 
+`GET /api/timeline` query parameters:
+
+| Parameter          | Values                                                        |
+| ------------------ | ------------------------------------------------------------- |
+| `investigation_id` | Restrict to one case (404 when it does not exist)             |
+| `search`           | Title/description match (wildcards literal)                   |
+| `category`, `severity`, `confidence`, `source_type` | Same vocabularies as `/api/events` |
+| `tag`              | Repeatable; matches events carrying any listed tag            |
+| `occurred_from`, `occurred_to` | ISO-8601 bounds; an inverted range is rejected (`invalid_date_range`) |
+| `order`            | `asc` (default) or `desc`                                     |
+| `bucket`           | `auto`, `hour`, `day`, `week`, `month`                        |
+| `limit`            | 1–2000, default 1000; a larger match is reported as truncated |
+
+Timeline rules:
+
+- Every timeline entry is a real event record; the timeline never invents,
+  merges or rewrites entries and never changes `occurred_at`.
+- Events with identical timestamps are ordered by their stable id, so repeated
+  requests return the same sequence in either direction.
+- `occurred_at` is required by the event schema, so undated events cannot exist;
+  the response reports `undated: 0` explicitly rather than guessing a time.
+- Buckets are counts over all matching events, not only the returned page. The
+  client may click a bucket to narrow the range, and it caps rendered rows with
+  an explicit "show more" control instead of mounting thousands of nodes.
+- `auto` chooses hourly buckets for spans up to two days, daily up to 62 days,
+  weekly up to 400 days, and monthly beyond that.
+
 Errors use one envelope everywhere:
 
 ```json
@@ -267,8 +298,9 @@ path, status and duration.
 
 ## Scope
 
-Phase 3 implements investigations and their events. Timelines, evidence, log
-analysis, network analysis, correlation and reporting are not implemented;
-their navigation entries are visibly disabled and labelled with their milestone
-so the interface never implies unimplemented capabilities. See
-`DEVELOPMENT_STATUS.md` for the current milestone and the roadmap.
+Phases 1–4 implement investigations, their events and an interactive timeline
+over those events. Evidence, log analysis, network analysis, correlation and
+reporting are not implemented; their navigation entries are visibly disabled and
+labelled with their milestone so the interface never implies unimplemented
+capabilities. See `DEVELOPMENT_STATUS.md` for the current milestone and the
+roadmap.
