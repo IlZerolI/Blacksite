@@ -1,0 +1,30 @@
+{
+  "name": "blacksite",
+  "private": true,
+  "version": "0.1.0",
+  "description": "BLACKSITE — desktop digital investigation and event intelligence workspace",
+  "type": "module",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "concurrently -k -n api,web -c red,cyan \"npm:dev:backend\" \"npm:dev:web\"",
+    "dev:web": "npm --prefix frontend run dev",
+    "dev:backend": "node scripts/backend-dev.mjs",
+    "dev:desktop": "concurrently -k -n api,desktop -c red,magenta \"node scripts/backend-dev.mjs --desktop\" \"npm:desktop\"",
+    "desktop": "tauri dev",
+    "build": "npm run build:web && npm run build:desktop",
+    "build:web": "npm --prefix frontend run build",
+    "build:desktop": "tauri build",
+    "tauri": "tauri",
+    "test": "npm run test:backend && npm run test:web",
+    "test:backend": "node scripts/backend-task.mjs -m pytest",
+    "test:web": "npm --prefix frontend run test",
+    "lint:backend": "node scripts/backend-task.mjs -m ruff check .",
+    "lint:backend:fix": "node scripts/backend-task.mjs -m ruff check --fix .",
+    "typecheck": "npm --prefix frontend run typecheck",
+    "verify": "npm run typecheck && npm run test && npm run build:web"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
+    "concurrently": "^10.1.0"
+  }
+}

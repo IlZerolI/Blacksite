@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+@theme {
+  /* Surfaces: near-black through charcoal */
+  --color-void: #050608;
+  --color-canvas: #090b0e;
+  --color-panel: #0d1014;
+  --color-elevated: #12161b;
+  --color-inset: #07090b;
+
+  /* Structure */
+  --color-line: #1b2127;
+  --color-edge: #293139;
+
+  /* Text */
+  --color-ink: #e3e7ec;
+  --color-muted: #97a1ac;
+  --color-faint: #636d78;
+
+  /* Accent: restrained crimson */
+  --color-accent: #bf2b3a;
+  --color-accent-strong: #e03a4b;
+  --color-accent-dim: #7a1d26;
+
+  /* Signals */
+  --color-ok: #4aa67d;
+  --color-warn: #c3a04b;
+  --color-danger: #d05656;
+  --color-info: #6f8fb5;
+
+  --font-sans:
+    "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system,
+    sans-serif;
+  --font-mono:
+    "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", ui-monospace, monospace;
+
+  --text-3xs: 0.625rem;
+  --text-2xs: 0.6875rem;
+
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow: hidden;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-edge) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--color-edge);
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: #3a444e;
+  }
+
+  table {
+    border-collapse: collapse;
+  }
+}
+
+@layer utilities {
+  .label-caps {
+    font-size: var(--text-3xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+    font-weight: 600;
+  }
+
+  .grid-noise {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.014) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.014) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

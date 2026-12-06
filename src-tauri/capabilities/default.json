@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Minimal capability set for the BLACKSITE main window. No filesystem or shell permissions are granted.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

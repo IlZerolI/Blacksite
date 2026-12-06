@@ -1,0 +1,29 @@
+[package]
+name = "blacksite"
+version = "0.1.0"
+description = "BLACKSITE digital investigation and event intelligence workstation"
+authors = ["BLACKSITE"]
+edition = "2021"
+rust-version = "1.77.2"
+
+[lib]
+name = "blacksite_lib"
+# Desktop-only build: a plain rlib keeps the MinGW linker from generating a
+# shared library with an oversized export table, and is the only artifact the
+# Windows binary needs. Mobile targets would add "staticlib"/"cdylib".
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

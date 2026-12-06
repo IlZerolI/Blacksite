@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Python
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Build output
+frontend/dist/
+src-tauri/target/
+src-tauri/gen/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+backend/.env
+
+# Local workspace data
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Tooling
+.DS_Store
+Thumbs.db
+*.log
+coverage/
