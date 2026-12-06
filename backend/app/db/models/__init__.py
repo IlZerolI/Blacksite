@@ -8,6 +8,7 @@ from app.db.models.event import Event, EventTag
 from app.db.models.evidence import Evidence, EvidenceTag
 from app.db.models.investigation import Investigation
 from app.db.models.log import LogImport, LogRecord
+from app.db.models.network import NetworkDataset, NetworkRecord
 from app.db.models.system import AppMetadata
 
 __all__ = [
@@ -19,4 +20,6 @@ __all__ = [
     "Investigation",
     "LogImport",
     "LogRecord",
+    "NetworkDataset",
+    "NetworkRecord",
 ]

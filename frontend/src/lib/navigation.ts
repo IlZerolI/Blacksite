@@ -101,7 +101,7 @@ export const NAVIGATION: readonly NavigationItem[] = [
     path: "/network",
     icon: Network,
     group: "Analysis",
-    status: "planned",
+    status: "available",
     phase: 7,
     description: "Passive analysis of authorised network activity data.",
   },

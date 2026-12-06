@@ -478,7 +478,7 @@ def test_phase3_workspace_migrates_without_data_loss(tmp_path: Path) -> None:
     report = init_database(upgraded)
 
     assert report.connected is True
-    assert report.schema_version == SCHEMA_VERSION == "0006"
+    assert report.schema_version == SCHEMA_VERSION == "0008"
     assert {"evidence", "evidence_tags"} <= set(report.tables)
 
     with Session(upgraded) as session:
@@ -486,7 +486,7 @@ def test_phase3_workspace_migrates_without_data_loss(tmp_path: Path) -> None:
             row.version
             for row in session.query(SchemaMigration).order_by(SchemaMigration.version)
         ]
-        assert versions == ["0001", "0002", "0003", "0004", "0005", "0006"]
+        assert versions == ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008"]
         assert session.get(Investigation, "1a1a1a1a-1111-4222-8333-444455556666") is not None
         assert session.get(Event, "2b2b2b2b-1111-4222-8333-444455556666") is not None
         assert session.scalar(select(func.count()).select_from(Evidence)) == 0

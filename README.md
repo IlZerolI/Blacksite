@@ -189,6 +189,11 @@ next start without data loss; existing investigations and metadata are retained.
 | GET    | `/api/logs/stats`                      | Log volume, severity and source statistics       |
 | GET    | `/api/logs/{id}`                       | Retrieve one log record                          |
 | POST   | `/api/logs/{id}/convert-to-event`      | Convert a log record into an event (201)         |
+| POST   | `/api/network/import`                  | Import a PCAP/PCAPNG dataset (multipart, 201)    |
+| GET    | `/api/network`                          | Network records with filters and pagination       |
+| GET    | `/api/network/stats`                    | Protocol, endpoint and volume statistics          |
+| GET    | `/api/network/{id}`                     | Retrieve one network record                       |
+| POST   | `/api/network/{id}/convert-to-event`    | Convert a network record into an event (201)      |
 | POST   | `/api/evidence/{id}/verify`            | Recompute SHA-256 and report integrity           |
 | DELETE | `/api/evidence/{id}`                   | Permanently delete evidence and stored file (204) |
 | GET    | `/api/docs`                            | OpenAPI documentation (interactive)               |
@@ -312,9 +317,9 @@ path, status and duration.
 
 ## Scope
 
-Phases 1–6 implement investigations, their events, an interactive timeline
-over those events, secure evidence management and log analysis. Network
-analysis, correlation and reporting are not implemented; their navigation
+Phases 1–7 implement investigations, their events, an interactive timeline
+over those events, secure evidence management, log analysis and passive
+network analysis. Correlation and reporting are not implemented; their navigation
 entries are visibly disabled and labelled with their milestone so the interface
 never implies unimplemented capabilities. See `DEVELOPMENT_STATUS.md` for the
 current milestone and the roadmap.

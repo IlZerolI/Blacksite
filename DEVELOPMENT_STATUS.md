@@ -1,9 +1,9 @@
 # BLACKSITE — Development Status
 
-**Current milestone:** Phase 6 — Log Analysis (complete)
+**Current milestone:** Phase 7 — Network Analysis (complete)
 **Application version:** 0.1.0
 **API version:** 1
-**Database schema:** 0006 (Phase 6 adds `log_imports` and `log_records`)
+**Database schema:** 0008 (Phase 7 adds `network_datasets` and `network_records`)
 
 Phases 1–5 are implemented and verified. Log analysis, network analysis,
 correlation, reporting, settings and packaged desktop lifecycle are **not**
@@ -242,6 +242,38 @@ examining structured and unstructured log records.
   record detail panel, raw record view, parsed fields and conversion action.
 - Analysis summary panel with severity distribution and top sources.
 - Navigation and module readiness mark Log Analysis as available.
+
+**Tests**
+
+- Backend suite passes (101 tests). Ruff clean.
+- Frontend typecheck, Vitest (9 files, 53 tests) and production build pass.
+
+### Phase 7 — Network Analysis
+
+Passive network analysis now imports authorised PCAP/PCAPNG captures and
+presents normalized packet records and statistics.
+
+**Backend**
+
+- Schema `0007`/`0008` introduce `network_datasets` and `network_records`.
+- `POST /api/network/import` accepts a multipart upload with an investigation
+  id, parses classic PCAP and PCAPNG captures in pure Python and stores packet
+  metadata only.
+- Extracts Ethernet, IPv4/IPv6, TCP, UDP, ICMP, DNS queries, HTTP metadata and
+  TLS SNI where present.
+- `GET /api/network` filters by dataset, investigation, protocol, source and
+  destination IP, port, search and timestamp range, with pagination.
+- `GET /api/network/stats` reports protocol distribution, top endpoints and
+  ports and daily volume.
+- `POST /api/network/{id}/convert-to-event` converts a packet observation into
+  an investigation event.
+
+**Frontend**
+
+- `/network` module with capture import dialog, filters, packet table,
+  pagination, record detail panel and conversion action.
+- Capture summary with protocol, endpoint and port statistics.
+- Navigation and module readiness mark Network Analysis as available.
 
 **Tests**
 

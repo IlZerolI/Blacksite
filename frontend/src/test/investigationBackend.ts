@@ -226,6 +226,26 @@ export function mockInvestigationBackend(
       return json({ items: [], page: 1, page_size: 25, total: 0, total_pages: 0 });
     }
 
+    if (url.pathname === "/api/network/stats") {
+      return json({
+        total: 0,
+        by_protocol: {},
+        top_sources: [],
+        top_destinations: [],
+        top_ports: [],
+        volume: [],
+        datasets: 0,
+      });
+    }
+
+    if (url.pathname === "/api/network/datasets") {
+      return json([]);
+    }
+
+    if (url.pathname === "/api/network") {
+      return json({ items: [], page: 1, page_size: 50, total: 0, total_pages: 0 });
+    }
+
     if (url.pathname === "/api/investigations" && method === "GET") {
       return json(listResponse(items, url));
     }

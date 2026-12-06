@@ -26,11 +26,13 @@ from app.db.models import (
     Investigation,
     LogImport,
     LogRecord,
+    NetworkDataset,
+    NetworkRecord,
 )
 
 logger = get_logger(__name__)
 
-SCHEMA_VERSION = "0006"
+SCHEMA_VERSION = "0008"
 SCHEMA_VERSION_KEY = "schema.version"
 INITIALIZED_AT_KEY = "schema.initialized_at"
 
@@ -77,6 +79,14 @@ def _apply_0006(engine: Engine) -> None:
     LogRecord.__table__.create(engine, checkfirst=True)
 
 
+def _apply_0007(engine: Engine) -> None:
+    NetworkDataset.__table__.create(engine, checkfirst=True)
+
+
+def _apply_0008(engine: Engine) -> None:
+    NetworkRecord.__table__.create(engine, checkfirst=True)
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     Migration("0001", "system metadata", _apply_0001),
     Migration("0002", "investigations", _apply_0002),
@@ -84,6 +94,8 @@ MIGRATIONS: tuple[Migration, ...] = (
     Migration("0004", "evidence", _apply_0004),
     Migration("0005", "log imports", _apply_0005),
     Migration("0006", "log records", _apply_0006),
+    Migration("0007", "network datasets", _apply_0007),
+    Migration("0008", "network records", _apply_0008),
 )
 
 

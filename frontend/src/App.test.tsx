@@ -39,10 +39,11 @@ describe("application shell", () => {
     expect(screen.getByRole("link", { name: /Evidence/ })).toBeInTheDocument();
 
     expect(screen.getByRole("link", { name: /Log Analysis/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Network Analysis/ })).toBeInTheDocument();
 
-    const network = screen.getByTitle(/Passive analysis of authorised network activity data/);
-    expect(network).toHaveAttribute("aria-disabled", "true");
-    expect(screen.queryByRole("link", { name: /Network Analysis/ })).toBeNull();
+    const fileAnalysis = screen.getByTitle(/File metadata and artefact inspection/);
+    expect(fileAnalysis).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByRole("link", { name: /File Analysis/ })).toBeNull();
   });
 
   it("shows the live backend connection indicator", async () => {

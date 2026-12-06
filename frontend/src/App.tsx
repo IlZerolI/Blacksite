@@ -12,6 +12,7 @@ import { TimelinePage } from "./features/timeline/TimelinePage";
 import { EvidencePage } from "./features/evidence/EvidencePage";
 import { EvidenceDetailPage } from "./features/evidence/EvidenceDetailPage";
 import { LogAnalysisPage } from "./features/logs/LogAnalysisPage";
+import { NetworkAnalysisPage } from "./features/network/NetworkAnalysisPage";
 import { BackendStatusProvider } from "./providers/BackendStatusProvider";
 
 /** Routed application content, exported separately for tests. */
@@ -28,6 +29,7 @@ export function AppRoutes() {
         <Route path="/evidence" element={<EvidencePage />} />
         <Route path="/evidence/:evidenceId" element={<EvidenceDetailPage />} />
         <Route path="/logs" element={<LogAnalysisPage />} />
+        <Route path="/network" element={<NetworkAnalysisPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </AppShell>

@@ -608,7 +608,7 @@ def test_phase2_workspace_migrates_without_data_loss(tmp_path: Path) -> None:
             row.version
             for row in session.query(SchemaMigration).order_by(SchemaMigration.version)
         ]
-        assert versions == ["0001", "0002", "0003", "0004", "0005", "0006"]
+        assert versions == ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008"]
         investigation = session.get(Investigation, "0f4f4f4f-1111-4222-8333-444455556666")
         assert investigation is not None
         assert investigation.title == "Phase 2 case"
