@@ -10,6 +10,7 @@ import { EventsExplorerPage } from "./features/events/EventsExplorerPage";
 import { EventDetailPage } from "./features/events/EventDetailPage";
 import { TimelinePage } from "./features/timeline/TimelinePage";
 import { EvidencePage } from "./features/evidence/EvidencePage";
+import { FileAnalysisPage } from "./features/files/FileAnalysisPage";
 import { EvidenceDetailPage } from "./features/evidence/EvidenceDetailPage";
 import { LogAnalysisPage } from "./features/logs/LogAnalysisPage";
 import { NetworkAnalysisPage } from "./features/network/NetworkAnalysisPage";
@@ -30,6 +31,7 @@ export function AppRoutes() {
         <Route path="/events/:eventId" element={<EventDetailPage />} />
         <Route path="/timeline" element={<TimelinePage />} />
         <Route path="/evidence" element={<EvidencePage />} />
+        <Route path="/files" element={<FileAnalysisPage />} />
         <Route path="/evidence/:evidenceId" element={<EvidenceDetailPage />} />
         <Route path="/logs" element={<LogAnalysisPage />} />
         <Route path="/network" element={<NetworkAnalysisPage />} />

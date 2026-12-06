@@ -5,10 +5,9 @@ import { cn } from "../../lib/cn";
 import {
   NAVIGATION,
   NAVIGATION_GROUPS,
-  phaseLabel,
   type NavigationItem,
 } from "../../lib/navigation";
-import { APP_PHASE, APP_VERSION } from "../../lib/version";
+import { APP_VERSION } from "../../lib/version";
 
 function AvailableItem({ item }: { item: NavigationItem }) {
   const Icon = item.icon;
@@ -55,14 +54,11 @@ function PlannedItem({ item }: { item: NavigationItem }) {
     <li>
       <div
         aria-disabled="true"
-        title={`${item.description} (${phaseLabel(item)})`}
+        title={item.description}
         className="flex h-8 cursor-not-allowed items-center gap-2 border-l-2 border-transparent px-2 pl-2.5 text-[13px] text-faint/80"
       >
         <Icon className="size-3.5 shrink-0 text-faint/50" aria-hidden="true" />
         <span className="truncate">{item.label}</span>
-        <span className="ml-auto font-mono text-3xs tracking-[0.06em] text-faint/60">
-          {item.phase === null ? "—" : `P${item.phase}`}
-        </span>
       </div>
     </li>
   );
@@ -114,10 +110,6 @@ export function Sidebar() {
         <div className="flex items-center justify-between">
           <span className="label-caps">Build</span>
           <span className="font-mono text-3xs text-muted">v{APP_VERSION}</span>
-        </div>
-        <div className="mt-1 flex items-center justify-between gap-2">
-          <span className="label-caps">Milestone</span>
-          <span className="text-right font-mono text-3xs text-faint">{APP_PHASE}</span>
         </div>
         <p className="mt-2 border-t border-line pt-2 font-mono text-3xs leading-relaxed text-faint/70">
           LOCAL WORKSPACE · NO TELEMETRY

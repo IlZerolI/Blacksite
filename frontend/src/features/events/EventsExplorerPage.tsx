@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Activity, Plus, RefreshCw, Search, SlidersHorizontal } from "lucide-react";
 
@@ -42,6 +42,8 @@ export function EventsExplorerPage() {
 
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
+  const searchMounted = useRef(false);
+  const tagMounted = useRef(false);
   const [investigationId, setInvestigationId] = useState(initialInvestigation);
   const [category, setCategory] = useState<EventCategory | "">("");
   const [severity, setSeverity] = useState<EventSeverity | "">("");
@@ -57,6 +59,10 @@ export function EventsExplorerPage() {
   const [notice, setNotice] = useState<EventRecord | null>(null);
 
   useEffect(() => {
+    if (!searchMounted.current) {
+      searchMounted.current = true;
+      return;
+    }
     const timer = window.setTimeout(() => {
       setSearch(searchInput.trim());
       setPage(1);
@@ -65,6 +71,10 @@ export function EventsExplorerPage() {
   }, [searchInput]);
 
   useEffect(() => {
+    if (!tagMounted.current) {
+      tagMounted.current = true;
+      return;
+    }
     const timer = window.setTimeout(() => {
       setTagFilter(tagInput.trim());
       setPage(1);

@@ -8,7 +8,7 @@ import { Settings2 } from "lucide-react";
 import { Panel } from "../../components/ui/Panel";
 import { Spinner } from "../../components/ui/Spinner";
 import { ApiError, request } from "../../lib/api/client";
-import { APP_PHASE } from "../../lib/version";
+
 
 interface SystemInfo {
   name?: string;
@@ -70,10 +70,6 @@ export function SettingsPage() {
             <div className="flex justify-between gap-4">
               <dt className="text-faint">API version</dt>
               <dd className="font-mono text-ink">{info.api_version ?? "unknown"}</dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-faint">Milestone</dt>
-              <dd className="font-mono text-ink">{APP_PHASE}</dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-faint">Environment</dt>

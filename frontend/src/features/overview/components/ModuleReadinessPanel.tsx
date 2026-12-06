@@ -1,4 +1,4 @@
-import { NAVIGATION, phaseLabel } from "../../../lib/navigation";
+import { NAVIGATION } from "../../../lib/navigation";
 import { Badge } from "../../../components/ui/Badge";
 import { Panel } from "../../../components/ui/Panel";
 
@@ -8,7 +8,7 @@ export function ModuleReadinessPanel() {
   return (
     <Panel
       title="Module readiness"
-      hint={`${available} of ${NAVIGATION.length} modules implemented`}
+      hint={`${available} of ${NAVIGATION.length} modules available`}
       bodyClassName="p-0"
     >
       <table className="w-full text-left">
@@ -18,7 +18,6 @@ export function ModuleReadinessPanel() {
             <th className="label-caps hidden px-3 py-2 font-semibold md:table-cell">
               Purpose
             </th>
-            <th className="label-caps px-3 py-2 font-semibold">Milestone</th>
             <th className="label-caps px-3 py-2 text-right font-semibold">Status</th>
           </tr>
         </thead>
@@ -35,9 +34,6 @@ export function ModuleReadinessPanel() {
                 </td>
                 <td className="hidden max-w-[420px] truncate px-3 py-1.5 text-2xs text-faint md:table-cell">
                   {item.description}
-                </td>
-                <td className="px-3 py-1.5 font-mono text-2xs text-muted">
-                  {phaseLabel(item)}
                 </td>
                 <td className="px-3 py-1.5 text-right">
                   {item.status === "available" ? (

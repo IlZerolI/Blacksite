@@ -46,9 +46,7 @@ describe("application shell", () => {
     expect(screen.getByRole("link", { name: /Reports/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Settings/ })).toBeInTheDocument();
 
-    const fileAnalysis = screen.getByTitle(/File metadata and artefact inspection/);
-    expect(fileAnalysis).toHaveAttribute("aria-disabled", "true");
-    expect(screen.queryByRole("link", { name: /File Analysis/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /File Analysis/ })).toBeInTheDocument();
   });
 
   it("shows the live backend connection indicator", async () => {

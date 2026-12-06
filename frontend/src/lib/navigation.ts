@@ -111,7 +111,7 @@ export const NAVIGATION: readonly NavigationItem[] = [
     path: "/files",
     icon: FileSearch,
     group: "Analysis",
-    status: "planned",
+    status: "available",
     phase: null,
     description: "File metadata and artefact inspection.",
   },
