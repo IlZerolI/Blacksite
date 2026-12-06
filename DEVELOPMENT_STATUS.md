@@ -1,6 +1,6 @@
 # BLACKSITE — Development Status
 
-**Current milestone:** Phase 7 — Network Analysis (complete)
+**Current milestone:** Phase 10 — Settings (complete)
 **Application version:** 0.1.0
 **API version:** 1
 **Database schema:** 0008 (Phase 7 adds `network_datasets` and `network_records`)
@@ -279,6 +279,44 @@ presents normalized packet records and statistics.
 
 - Backend suite passes (101 tests). Ruff clean.
 - Frontend typecheck, Vitest (9 files, 53 tests) and production build pass.
+
+### Phase 8 — Correlation Engine
+
+Correlation now links records across modules using explainable heuristics.
+
+**Backend**
+
+- `GET /api/correlation` gathers events, logs, network records and evidence for
+  an investigation (or the whole workspace) and returns links and clusters.
+- Links are derived from direct conversions, shared IP addresses, shared
+  domains, shared tags and temporal proximity.
+
+**Frontend**
+
+- `/correlation` module runs correlation and displays clusters and links with
+  reasons and scores.
+
+### Phase 9 — Reports
+
+Reporting now aggregates stored investigation data into Markdown reports.
+
+**Backend**
+
+- `GET /api/reports` generates a Markdown report for an investigation or the
+  whole workspace, including counts and records.
+
+**Frontend**
+
+- `/reports` module generates, previews and downloads Markdown reports.
+
+### Phase 10 — Settings
+
+Settings now exposes workspace configuration and version information.
+
+**Frontend**
+
+- `/settings` module displays application, API, milestone, environment and
+  database schema details.
 
 ## Known limitations
 

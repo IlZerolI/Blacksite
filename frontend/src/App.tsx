@@ -13,6 +13,9 @@ import { EvidencePage } from "./features/evidence/EvidencePage";
 import { EvidenceDetailPage } from "./features/evidence/EvidenceDetailPage";
 import { LogAnalysisPage } from "./features/logs/LogAnalysisPage";
 import { NetworkAnalysisPage } from "./features/network/NetworkAnalysisPage";
+import { CorrelationPage } from "./features/correlation/CorrelationPage";
+import { ReportsPage } from "./features/reports/ReportsPage";
+import { SettingsPage } from "./features/settings/SettingsPage";
 import { BackendStatusProvider } from "./providers/BackendStatusProvider";
 
 /** Routed application content, exported separately for tests. */
@@ -30,6 +33,9 @@ export function AppRoutes() {
         <Route path="/evidence/:evidenceId" element={<EvidenceDetailPage />} />
         <Route path="/logs" element={<LogAnalysisPage />} />
         <Route path="/network" element={<NetworkAnalysisPage />} />
+        <Route path="/correlation" element={<CorrelationPage />} />
+        <Route path="/reports" element={<ReportsPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </AppShell>

@@ -246,6 +246,14 @@ export function mockInvestigationBackend(
       return json({ items: [], page: 1, page_size: 50, total: 0, total_pages: 0 });
     }
 
+    if (url.pathname === "/api/correlation") {
+      return json({ investigation_id: null, clusters: [], links: [], total_nodes: 0, total_links: 0 });
+    }
+
+    if (url.pathname === "/api/reports") {
+      return json({ title: "Report", investigation_id: null, markdown: "# Report", counts: {} });
+    }
+
     if (url.pathname === "/api/investigations" && method === "GET") {
       return json(listResponse(items, url));
     }

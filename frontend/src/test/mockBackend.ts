@@ -235,6 +235,10 @@ export function mockBackendFetch(options: MockBackendOptions = {}) {
     if (url.includes("/api/logs")) return json(EMPTY_LOG_LIST);
     if (url.includes("/api/network/stats")) return json(EMPTY_NETWORK_STATS);
     if (url.includes("/api/network")) return json(EMPTY_NETWORK_LIST);
+    if (url.includes("/api/correlation"))
+      return json({ investigation_id: null, clusters: [], links: [], total_nodes: 0, total_links: 0 });
+    if (url.includes("/api/reports"))
+      return json({ title: "Report", investigation_id: null, markdown: "# Report", counts: {} });
     if (url.endsWith("/api/health/database")) return json(databaseHealth);
     if (url.endsWith("/api/health")) return json(HEALTH);
     if (url.endsWith("/api/system/info")) return json(systemInfo(database));

@@ -41,6 +41,11 @@ describe("application shell", () => {
     expect(screen.getByRole("link", { name: /Log Analysis/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Network Analysis/ })).toBeInTheDocument();
 
+    expect(screen.getByRole("link", { name: /Correlation Engine/ })).toBeInTheDocument();
+
+    expect(screen.getByRole("link", { name: /Reports/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Settings/ })).toBeInTheDocument();
+
     const fileAnalysis = screen.getByTitle(/File metadata and artefact inspection/);
     expect(fileAnalysis).toHaveAttribute("aria-disabled", "true");
     expect(screen.queryByRole("link", { name: /File Analysis/ })).toBeNull();

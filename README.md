@@ -317,9 +317,9 @@ path, status and duration.
 
 ## Scope
 
-Phases 1–7 implement investigations, their events, an interactive timeline
-over those events, secure evidence management, log analysis and passive
-network analysis. Correlation and reporting are not implemented; their navigation
+Phases 1–10 implement the complete BLACKSITE workspace: investigations,
+events, timeline, evidence, log analysis, network analysis, correlation,
+reporting and settings. their navigation
 entries are visibly disabled and labelled with their milestone so the interface
 never implies unimplemented capabilities. See `DEVELOPMENT_STATUS.md` for the
 current milestone and the roadmap.
