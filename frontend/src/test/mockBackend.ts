@@ -16,6 +16,10 @@ import type {
   EvidenceListResponse,
   EvidenceStats,
 } from "../lib/api/evidence";
+import type {
+  LogListResponse,
+  LogStats,
+} from "../lib/api/logs";
 
 export function createDatabaseInfo(overrides: Partial<DatabaseInfo> = {}): DatabaseInfo {
   return {
@@ -127,6 +131,25 @@ export const EMPTY_EVIDENCE_LIST: EvidenceListResponse = {
   total_pages: 0,
 };
 
+export const EMPTY_LOG_STATS: LogStats = {
+  total: 0,
+  by_severity: {},
+  top_sources: [],
+  top_hosts: [],
+  top_messages: [],
+  volume: [],
+  parse_warnings: 0,
+  imports: 0,
+};
+
+export const EMPTY_LOG_LIST: LogListResponse = {
+  items: [],
+  page: 1,
+  page_size: 25,
+  total: 0,
+  total_pages: 0,
+};
+
 export const SAMPLE_INVESTIGATION: Investigation = {
   id: "0f4f4f4f-1111-4222-8333-444455556666",
   title: "Operation Nightfall",
@@ -186,6 +209,8 @@ export function mockBackendFetch(options: MockBackendOptions = {}) {
     if (url.includes("/api/events")) return json(eventList);
     if (url.includes("/api/evidence/stats")) return json(EMPTY_EVIDENCE_STATS);
     if (url.includes("/api/evidence")) return json(EMPTY_EVIDENCE_LIST);
+    if (url.includes("/api/logs/stats")) return json(EMPTY_LOG_STATS);
+    if (url.includes("/api/logs")) return json(EMPTY_LOG_LIST);
     if (url.endsWith("/api/health/database")) return json(databaseHealth);
     if (url.endsWith("/api/health")) return json(HEALTH);
     if (url.endsWith("/api/system/info")) return json(systemInfo(database));

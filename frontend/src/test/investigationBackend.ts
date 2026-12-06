@@ -209,6 +209,23 @@ export function mockInvestigationBackend(
       return json({ items: [], page: 1, page_size: 20, total: 0, total_pages: 0 });
     }
 
+    if (url.pathname === "/api/logs/stats") {
+      return json({
+        total: 0,
+        by_severity: {},
+        top_sources: [],
+        top_hosts: [],
+        top_messages: [],
+        volume: [],
+        parse_warnings: 0,
+        imports: 0,
+      });
+    }
+
+    if (url.pathname === "/api/logs") {
+      return json({ items: [], page: 1, page_size: 25, total: 0, total_pages: 0 });
+    }
+
     if (url.pathname === "/api/investigations" && method === "GET") {
       return json(listResponse(items, url));
     }

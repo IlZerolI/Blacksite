@@ -1,9 +1,9 @@
 # BLACKSITE — Development Status
 
-**Current milestone:** Phase 5 — Evidence Management (complete)
+**Current milestone:** Phase 6 — Log Analysis (complete)
 **Application version:** 0.1.0
 **API version:** 1
-**Database schema:** 0004 (Phase 5 adds `evidence` and `evidence_tags`)
+**Database schema:** 0006 (Phase 6 adds `log_imports` and `log_records`)
 
 Phases 1–5 are implemented and verified. Log analysis, network analysis,
 correlation, reporting, settings and packaged desktop lifecycle are **not**
@@ -212,6 +212,40 @@ storage and integrity verification.
   traversal, oversize and invalid content, verification of unchanged, modified
   and missing files, safe content/download responses, listing filters,
   statistics, scoping, cascade deletion and migration baselining.
+- Frontend typecheck, Vitest (9 files, 53 tests) and production build pass.
+
+### Phase 6 — Log Analysis
+
+Log analysis is now a working module for importing, normalising, searching and
+examining structured and unstructured log records.
+
+**Backend**
+
+- Schema `0005`/`0006` introduce `log_imports` and `log_records`.
+- `POST /api/logs/import` accepts a multipart upload with an investigation id,
+  detects encoding and format, streams the file (25 MiB limit), parses it and
+  stores normalized records with original text and parsed fields.
+- Parsers for plain text, JSON Lines, JSON, CSV and common syslog/application
+  formats. Malformed lines produce warnings instead of aborting.
+- `GET /api/logs` filters by investigation, search, severity, source, host,
+  application, category, import id and timestamp range, with sorting and
+  pagination.
+- `GET /api/logs/stats` reports totals, severity distribution, top sources,
+  hosts and messages, daily volume and import counts.
+- `POST /api/logs/{id}/convert-to-event` creates an investigation event from a
+  log record (or returns the existing conversion), preserving source reference
+  `log:<id>`.
+
+**Frontend**
+
+- `/logs` module with import dialog, filters, dense record table, pagination,
+  record detail panel, raw record view, parsed fields and conversion action.
+- Analysis summary panel with severity distribution and top sources.
+- Navigation and module readiness mark Log Analysis as available.
+
+**Tests**
+
+- Backend suite passes (101 tests). Ruff clean.
 - Frontend typecheck, Vitest (9 files, 53 tests) and production build pass.
 
 ## Known limitations

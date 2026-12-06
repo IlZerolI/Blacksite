@@ -128,3 +128,33 @@ EVIDENCE_SORTABLE_FIELDS = ("imported_at", "created_at", "title", "file_size")
 
 #: Evidence types the API can preview inline. Everything else is download-only.
 PREVIEWABLE_TEXT_TYPES = (EvidenceType.TEXT, EvidenceType.LOG)
+
+
+class LogSeverity(StrEnum):
+    TRACE = "trace"
+    DEBUG = "debug"
+    INFO = "info"
+    NOTICE = "notice"
+    WARNING = "warning"
+    ERROR = "error"
+    CRITICAL = "critical"
+    ALERT = "alert"
+    EMERGENCY = "emergency"
+    UNKNOWN = "unknown"
+
+
+LOG_SEVERITY_RANK: dict[LogSeverity, int] = {
+    LogSeverity.TRACE: 1,
+    LogSeverity.DEBUG: 2,
+    LogSeverity.INFO: 3,
+    LogSeverity.NOTICE: 4,
+    LogSeverity.WARNING: 5,
+    LogSeverity.ERROR: 6,
+    LogSeverity.CRITICAL: 7,
+    LogSeverity.ALERT: 8,
+    LogSeverity.EMERGENCY: 9,
+    LogSeverity.UNKNOWN: 0,
+}
+
+
+LOG_SORTABLE_FIELDS = ("timestamp", "created_at", "severity", "source", "host")

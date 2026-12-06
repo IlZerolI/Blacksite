@@ -91,7 +91,7 @@ export const NAVIGATION: readonly NavigationItem[] = [
     path: "/logs",
     icon: FileSearch,
     group: "Analysis",
-    status: "planned",
+    status: "available",
     phase: 6,
     description: "Import and normalise structured log datasets.",
   },

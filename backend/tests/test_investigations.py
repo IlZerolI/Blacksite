@@ -341,7 +341,7 @@ def test_phase1_workspace_is_migrated(tmp_path: Path) -> None:
 
     with Session(upgraded_engine) as session:
         versions = [row.version for row in session.query(SchemaMigration).order_by(SchemaMigration.version)]
-    assert versions == ["0001", "0002", "0003", "0004"]
+    assert versions == ["0001", "0002", "0003", "0004", "0005", "0006"]
 
     # Re-running must not reapply anything.
     second = init_database(upgraded_engine)

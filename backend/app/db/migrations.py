@@ -24,11 +24,13 @@ from app.db.models import (
     Evidence,
     EvidenceTag,
     Investigation,
+    LogImport,
+    LogRecord,
 )
 
 logger = get_logger(__name__)
 
-SCHEMA_VERSION = "0004"
+SCHEMA_VERSION = "0006"
 SCHEMA_VERSION_KEY = "schema.version"
 INITIALIZED_AT_KEY = "schema.initialized_at"
 
@@ -67,11 +69,21 @@ def _apply_0004(engine: Engine) -> None:
     EvidenceTag.__table__.create(engine, checkfirst=True)
 
 
+def _apply_0005(engine: Engine) -> None:
+    LogImport.__table__.create(engine, checkfirst=True)
+
+
+def _apply_0006(engine: Engine) -> None:
+    LogRecord.__table__.create(engine, checkfirst=True)
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     Migration("0001", "system metadata", _apply_0001),
     Migration("0002", "investigations", _apply_0002),
     Migration("0003", "events", _apply_0003),
     Migration("0004", "evidence", _apply_0004),
+    Migration("0005", "log imports", _apply_0005),
+    Migration("0006", "log records", _apply_0006),
 )
 
 

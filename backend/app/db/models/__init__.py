@@ -7,6 +7,7 @@ migrations and diagnostics always see the full model set.
 from app.db.models.event import Event, EventTag
 from app.db.models.evidence import Evidence, EvidenceTag
 from app.db.models.investigation import Investigation
+from app.db.models.log import LogImport, LogRecord
 from app.db.models.system import AppMetadata
 
 __all__ = [
@@ -16,4 +17,6 @@ __all__ = [
     "Evidence",
     "EvidenceTag",
     "Investigation",
+    "LogImport",
+    "LogRecord",
 ]

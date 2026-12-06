@@ -143,6 +143,8 @@ database.
 | `0002`  | `investigations` table and its indexes                      |
 | `0003`  | `events` and `event_tags` tables with their indexes         |
 | `0004`  | `evidence` and `evidence_tags` tables with their indexes   |
+| `0005`  | `log_imports` table and its indexes                        |
+| `0006`  | `log_records` table and its indexes                        |
 
 Phase 4 adds no schema change: the timeline is a read-only projection over the
 existing `events` table, so event records and their timestamps are preserved.
@@ -182,6 +184,11 @@ next start without data loss; existing investigations and metadata are retained.
 | POST   | `/api/investigations/{id}/evidence`   | Import evidence into a case (multipart, 201)     |
 | GET    | `/api/evidence/{id}/content`           | Controlled inline preview (text/image only)       |
 | GET    | `/api/evidence/{id}/download`          | Download the stored original file                |
+| POST   | `/api/logs/import`                    | Import a log file into a case (multipart, 201)   |
+| GET    | `/api/logs`                            | Log records with filters, sorting, pagination    |
+| GET    | `/api/logs/stats`                      | Log volume, severity and source statistics       |
+| GET    | `/api/logs/{id}`                       | Retrieve one log record                          |
+| POST   | `/api/logs/{id}/convert-to-event`      | Convert a log record into an event (201)         |
 | POST   | `/api/evidence/{id}/verify`            | Recompute SHA-256 and report integrity           |
 | DELETE | `/api/evidence/{id}`                   | Permanently delete evidence and stored file (204) |
 | GET    | `/api/docs`                            | OpenAPI documentation (interactive)               |
@@ -305,8 +312,8 @@ path, status and duration.
 
 ## Scope
 
-Phases 1–5 implement investigations, their events, an interactive timeline
-over those events and secure evidence management. Log analysis, network
+Phases 1–6 implement investigations, their events, an interactive timeline
+over those events, secure evidence management and log analysis. Network
 analysis, correlation and reporting are not implemented; their navigation
 entries are visibly disabled and labelled with their milestone so the interface
 never implies unimplemented capabilities. See `DEVELOPMENT_STATUS.md` for the
