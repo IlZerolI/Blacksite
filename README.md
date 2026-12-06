@@ -5,9 +5,11 @@ intelligence. It is built for defensive, educational and authorised investigativ
 work: organising investigation records, collecting events, reviewing evidence
 provenance and correlating activity.
 
-This repository currently contains **Phase 1 — Project Foundation**: a working
-desktop shell, a local FastAPI backend, an initialised SQLite workspace database,
-live health/diagnostics reporting and the BLACKSITE design system.
+This repository currently contains **Phase 1 — Project Foundation** and
+**Phase 2 — Investigation Management**: a working desktop shell, a local FastAPI
+backend, a migrated SQLite workspace, live health/diagnostics reporting, and
+full investigation case management (create, search, filter, edit, archive,
+restore and delete) with counts feeding the workspace overview.
 
 ## Stack
 
@@ -89,15 +91,17 @@ blacksite/
 │   ├── app/
 │   │   ├── api/             Route modules and response schemas
 │   │   ├── core/            Settings, logging, errors, middleware
-│   │   ├── db/              Engine, session, models, initialisation
+│   │   ├── db/              Engine, session, models, migrations
+│   │   ├── schemas/         Pydantic request/response contracts
+│   │   ├── services/        Business logic behind the routes
 │   │   └── main.py          Application factory
 │   ├── tests/               Pytest suite
 │   └── requirements*.txt
 ├── frontend/                React interface
 │   └── src/
 │       ├── components/      Layout and design-system primitives
-│       ├── features/        Feature modules (overview, …)
-│       ├── lib/             API client, formatting, navigation
+│       ├── features/        Feature modules (overview, investigations)
+│       ├── lib/             API clients, formatting, navigation
 │       ├── providers/       Backend status context
 │       └── styles/          Design tokens (Tailwind theme)
 ├── src-tauri/               Tauri 2 desktop shell
@@ -129,14 +133,62 @@ The SQLite database is created on first launch at:
 The frontend reads `VITE_API_BASE_URL` (see `frontend/.env.example`) and falls
 back to `http://127.0.0.1:8756`.
 
+## Database schema and migrations
+
+Schema changes are applied by an in-process, ordered migration runner
+(`backend/app/db/migrations.py`) and recorded in `schema_migrations`. It replaces
+a migration framework: each step is a small idempotent DDL operation, applied once
+per workspace, and failures abort startup instead of leaving a half-upgraded
+database.
+
+| Version | Contents                                                    |
+| ------- | ----------------------------------------------------------- |
+| `0001`  | `app_metadata` (schema version, initialisation timestamp)   |
+| `0002`  | `investigations` table and its indexes                      |
+
+Phase 1 workspaces (schema `0001`) are baselined automatically and upgraded to
+`0002` on the next start without data loss.
+
 ## API foundation
 
-| Method | Path                  | Purpose                                      |
-| ------ | --------------------- | -------------------------------------------- |
-| GET    | `/api/health`         | Liveness, version, uptime                    |
-| GET    | `/api/health/database`| SQLite connectivity, schema, tables, latency |
-| GET    | `/api/system/info`    | Runtime, configuration and database details  |
-| GET    | `/api/docs`           | OpenAPI documentation (interactive)          |
+| Method | Path                                   | Purpose                                           |
+| ------ | -------------------------------------- | ------------------------------------------------- |
+| GET    | `/api/health`                          | Liveness, version, uptime                         |
+| GET    | `/api/health/database`                 | SQLite connectivity, schema, tables, latency      |
+| GET    | `/api/system/info`                     | Runtime, configuration and database details       |
+| GET    | `/api/investigations`                  | List with search, filters, sorting, pagination    |
+| POST   | `/api/investigations`                  | Create an investigation (201)                     |
+| GET    | `/api/investigations/{id}`             | Retrieve one investigation                        |
+| PATCH  | `/api/investigations/{id}`             | Update metadata; validates status transitions     |
+| POST   | `/api/investigations/{id}/archive`     | Archive (read-only, retained)                     |
+| POST   | `/api/investigations/{id}/restore`     | Reopen an archived investigation                  |
+| DELETE | `/api/investigations/{id}`             | Permanently delete (204)                          |
+| GET    | `/api/investigations/stats`            | Counts used by the workspace overview             |
+| GET    | `/api/docs`                            | OpenAPI documentation (interactive)               |
+
+`GET /api/investigations` query parameters:
+
+| Parameter          | Values                                                       |
+| ------------------ | ------------------------------------------------------------ |
+| `search`           | Case-insensitive title/description match (wildcards literal) |
+| `status`           | `open`, `active`, `paused`, `closed`                         |
+| `priority`         | `low`, `medium`, `high`, `critical`                          |
+| `include_archived` | `true` to include archived cases                             |
+| `sort`             | `created_at`, `updated_at`, `priority`, `title`              |
+| `order`            | `asc`, `desc`                                                |
+| `page`, `page_size`| 1-based page; page size 1–100 (default 20)                   |
+
+Investigation rules:
+
+- Titles are required (1–200 characters), descriptions up to 5000 characters,
+  and both are trimmed.
+- Status changes are validated: a `closed` case may only be reopened to `open`
+  or stay closed; other statuses may move between `open`, `active`, `paused` and
+  `closed`.
+- Archived cases are read-only until restored; they are excluded from the
+  default list and from status counts, and are reported separately in stats.
+- `updated_at` advances on every accepted change; all timestamps are UTC and
+  returned as ISO-8601 with `Z`.
 
 Errors use one envelope everywhere:
 
@@ -169,8 +221,8 @@ path, status and duration.
 
 ## Scope
 
-Phase 1 deliberately implements no investigation, event, evidence or analysis
-functionality. Navigation entries for later phases are visibly disabled and
-labelled with their milestone so the interface never implies unimplemented
-capabilities. See `DEVELOPMENT_STATUS.md` for the current milestone and the
-roadmap.
+Phase 2 implements investigation records only. Events, timelines, evidence, log
+analysis, network analysis, correlation and reporting are not implemented;
+their navigation entries are visibly disabled and labelled with their milestone
+so the interface never implies unimplemented capabilities. See
+`DEVELOPMENT_STATUS.md` for the current milestone and the roadmap.

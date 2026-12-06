@@ -51,7 +51,7 @@ export const NAVIGATION: readonly NavigationItem[] = [
     path: "/investigations",
     icon: FolderKanban,
     group: "Workspace",
-    status: "planned",
+    status: "available",
     phase: 2,
     description: "Create, archive and search investigation records.",
   },
@@ -153,5 +153,10 @@ export function phaseLabel(item: NavigationItem): string {
 }
 
 export function findNavigationByPath(path: string): NavigationItem | undefined {
-  return NAVIGATION.find((item) => item.path === path);
+  const exact = NAVIGATION.find((item) => item.path === path);
+  if (exact) return exact;
+
+  return NAVIGATION.filter(
+    (item) => item.path !== "/" && path.startsWith(`${item.path}/`),
+  ).sort((a, b) => b.path.length - a.path.length)[0];
 }

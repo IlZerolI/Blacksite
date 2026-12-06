@@ -6,14 +6,19 @@ import type {
   HealthResponse,
   SystemInfoResponse,
 } from "../lib/api/types";
+import type {
+  Investigation,
+  InvestigationListResponse,
+  InvestigationStats,
+} from "../lib/api/investigations";
 
 export function createDatabaseInfo(overrides: Partial<DatabaseInfo> = {}): DatabaseInfo {
   return {
     connected: true,
     engine: "sqlite",
     location: "C:/Users/analyst/AppData/Roaming/BLACKSITE/blacksite.db",
-    schema_version: "0001",
-    tables: ["app_metadata"],
+    schema_version: "0002",
+    tables: ["app_metadata", "investigations", "schema_migrations"],
     size_bytes: 24576,
     latency_ms: 0.42,
     error: null,
@@ -56,6 +61,34 @@ export function systemInfo(database: DatabaseInfo = createDatabaseInfo()): Syste
   };
 }
 
+export const EMPTY_STATS: InvestigationStats = {
+  total: 0,
+  archived: 0,
+  open: 0,
+  active: 0,
+  paused: 0,
+  closed: 0,
+};
+
+export const EMPTY_LIST: InvestigationListResponse = {
+  items: [],
+  page: 1,
+  page_size: 20,
+  total: 0,
+  total_pages: 0,
+};
+
+export const SAMPLE_INVESTIGATION: Investigation = {
+  id: "0f4f4f4f-1111-4222-8333-444455556666",
+  title: "Operation Nightfall",
+  description: "Review of authentication failures on the file server.",
+  status: "active",
+  priority: "high",
+  created_at: "2026-12-05T09:00:00+00:00",
+  updated_at: "2026-12-06T10:30:00+00:00",
+  archived_at: null,
+};
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -65,19 +98,25 @@ function json(body: unknown, status = 200): Response {
 
 export interface MockBackendOptions {
   database?: Partial<DatabaseInfo>;
+  investigationStats?: InvestigationStats;
+  investigationList?: InvestigationListResponse;
 }
 
-/** Install a fetch mock that answers the three overview endpoints. */
+/** Install a fetch mock that answers the overview's endpoints. */
 export function mockBackendFetch(options: MockBackendOptions = {}) {
   const database = createDatabaseInfo(options.database);
   const databaseHealth: DatabaseHealthResponse = {
     status: database.connected ? "ok" : "degraded",
     database,
   };
+  const stats = options.investigationStats ?? EMPTY_STATS;
+  const list = options.investigationList ?? EMPTY_LIST;
 
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = typeof input === "string" ? input : input.toString();
 
+    if (url.includes("/api/investigations/stats")) return json(stats);
+    if (url.includes("/api/investigations")) return json(list);
     if (url.endsWith("/api/health/database")) return json(databaseHealth);
     if (url.endsWith("/api/health")) return json(HEALTH);
     if (url.endsWith("/api/system/info")) return json(systemInfo(database));

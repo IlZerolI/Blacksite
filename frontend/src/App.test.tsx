@@ -26,15 +26,16 @@ describe("application shell", () => {
     expect(screen.getByRole("navigation", { name: "Primary" })).toBeInTheDocument();
   });
 
-  it("marks unimplemented modules as disabled instead of linking them", async () => {
+  it("links implemented modules and disables the rest", async () => {
     renderApp();
     await screen.findByRole("heading", { name: "Overview" });
 
     expect(screen.getByRole("link", { name: /Overview/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Investigations/ })).toBeInTheDocument();
 
-    const investigations = screen.getByTitle(/Create, archive and search investigation records/);
-    expect(investigations).toHaveAttribute("aria-disabled", "true");
-    expect(screen.queryByRole("link", { name: /Investigations/ })).toBeNull();
+    const events = screen.getByTitle(/Browse, filter and manage collected events/);
+    expect(events).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByRole("link", { name: /Event Explorer/ })).toBeNull();
   });
 
   it("shows the live backend connection indicator", async () => {

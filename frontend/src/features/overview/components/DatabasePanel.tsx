@@ -2,7 +2,7 @@ import type { DatabaseInfo } from "../../../lib/api/types";
 import { formatBytes, formatLatency, formatPath } from "../../../lib/format";
 import { Badge } from "../../../components/ui/Badge";
 import { Panel } from "../../../components/ui/Panel";
-import { DetailRows, type DetailRow } from "./DetailRows";
+import { DetailRows, type DetailRow } from "../../../components/ui/DetailRows";
 
 export function DatabasePanel({ database }: { database: DatabaseInfo | null }) {
   const rows: DetailRow[] = database

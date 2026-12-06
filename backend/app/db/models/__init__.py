@@ -1,9 +1,10 @@
 """ORM models.
 
 Importing this package registers every table on ``Base.metadata`` so schema
-creation always sees the full model set.
+migrations and diagnostics always see the full model set.
 """
 
+from app.db.models.investigation import Investigation
 from app.db.models.system import AppMetadata
 
-__all__ = ["AppMetadata"]
+__all__ = ["AppMetadata", "Investigation"]

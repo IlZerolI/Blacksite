@@ -1,9 +1,9 @@
 """Database initialisation and inspection.
 
-``init_database`` creates the schema and records the schema version. It is
-idempotent so the backend can start repeatedly against an existing workspace.
-``inspect_database`` performs a real round-trip to SQLite and reports the
-result the UI displays.
+``init_database`` applies pending schema migrations and records the schema
+version. It is idempotent so the backend can start repeatedly against an
+existing workspace. ``inspect_database`` performs a real round-trip to SQLite
+and reports the result the UI displays.
 """
 
 from __future__ import annotations
@@ -16,15 +16,27 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.logging import get_logger
-from app.db.base import Base, utc_now
+from app.db.migrations import (
+    INITIALIZED_AT_KEY,
+    SCHEMA_VERSION,
+    SCHEMA_VERSION_KEY,
+    run_migrations,
+)
 from app.db.models import AppMetadata
 from app.db.session import create_engine_for
 
 logger = get_logger(__name__)
 
-SCHEMA_VERSION = "0001"
-SCHEMA_VERSION_KEY = "schema.version"
-INITIALIZED_AT_KEY = "schema.initialized_at"
+__all__ = [
+    "SCHEMA_VERSION",
+    "SCHEMA_VERSION_KEY",
+    "INITIALIZED_AT_KEY",
+    "DatabaseReport",
+    "init_database",
+    "inspect_database",
+    "bootstrap_database",
+    "create_engine_for",
+]
 
 
 @dataclass(slots=True)
@@ -39,25 +51,14 @@ class DatabaseReport:
 
 
 def init_database(engine: Engine) -> DatabaseReport:
-    """Create missing tables and seed schema metadata."""
-    Base.metadata.create_all(engine)
-
-    with Session(engine) as session:
-        version_row = session.get(AppMetadata, SCHEMA_VERSION_KEY)
-        if version_row is None:
-            session.add(AppMetadata(key=SCHEMA_VERSION_KEY, value=SCHEMA_VERSION))
-            session.add(
-                AppMetadata(key=INITIALIZED_AT_KEY, value=utc_now().isoformat())
-            )
-            session.commit()
-            logger.info("initialised database schema version %s", SCHEMA_VERSION)
-        elif version_row.value != SCHEMA_VERSION:
-            logger.warning(
-                "database schema version %s differs from application version %s",
-                version_row.value,
-                SCHEMA_VERSION,
-            )
-
+    """Apply pending migrations and return the current database report."""
+    executed = run_migrations(engine)
+    if executed:
+        logger.info(
+            "applied %s migration(s): %s",
+            len(executed),
+            ", ".join(migration.version for migration in executed),
+        )
     return inspect_database(engine)
 
 
@@ -115,8 +116,3 @@ def bootstrap_database(engine: Engine) -> DatabaseReport:
     else:
         logger.error("database unavailable: %s", report.error)
     return report
-
-
-def build_engine(settings) -> Engine:  # type: ignore[no-untyped-def]
-    """Convenience wrapper used by scripts and tests."""
-    return create_engine_for(settings)

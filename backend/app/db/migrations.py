@@ -1,0 +1,128 @@
+"""Versioned schema migrations.
+
+BLACKSITE keeps its migrations in-process instead of adding a migration
+framework: each migration is a small, ordered, idempotent step recorded in the
+``schema_migrations`` table. Existing workspaces created by Phase 1 (schema
+``0001``) are baselined automatically.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from sqlalchemy import Engine, String, select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Mapped, Session, mapped_column
+
+from app.core.logging import get_logger
+from app.db.base import Base, utc_now
+from app.db.models import AppMetadata, Investigation
+
+logger = get_logger(__name__)
+
+SCHEMA_VERSION = "0002"
+SCHEMA_VERSION_KEY = "schema.version"
+INITIALIZED_AT_KEY = "schema.initialized_at"
+
+
+class SchemaMigration(Base):
+    """Applied migration ledger."""
+
+    __tablename__ = "schema_migrations"
+
+    version: Mapped[str] = mapped_column(String(16), primary_key=True)
+    description: Mapped[str] = mapped_column(String(200), nullable=False)
+
+
+@dataclass(frozen=True, slots=True)
+class Migration:
+    version: str
+    description: str
+    apply: Callable[[Engine], None]
+
+
+def _apply_0001(engine: Engine) -> None:
+    AppMetadata.__table__.create(engine, checkfirst=True)
+
+
+def _apply_0002(engine: Engine) -> None:
+    Investigation.__table__.create(engine, checkfirst=True)
+
+
+MIGRATIONS: tuple[Migration, ...] = (
+    Migration("0001", "system metadata", _apply_0001),
+    Migration("0002", "investigations", _apply_0002),
+)
+
+
+def _read_legacy_version(engine: Engine) -> str | None:
+    """Schema version written by Phase 1, if this workspace predates the ledger."""
+    from sqlalchemy import inspect
+
+    if not inspect(engine).has_table("app_metadata"):
+        return None
+    with Session(engine) as session:
+        row = session.get(AppMetadata, SCHEMA_VERSION_KEY)
+        return row.value if row else None
+
+
+def run_migrations(engine: Engine) -> list[Migration]:
+    """Apply pending migrations in order and return the ones that ran."""
+    SchemaMigration.__table__.create(engine, checkfirst=True)
+
+    with Session(engine) as session:
+        applied = set(session.scalars(select(SchemaMigration.version)))
+
+        if not applied:
+            legacy_version = _read_legacy_version(engine)
+            if legacy_version:
+                # Baseline an existing Phase 1 workspace without re-running DDL.
+                for migration in MIGRATIONS:
+                    if migration.version <= legacy_version:
+                        session.add(
+                            SchemaMigration(
+                                version=migration.version,
+                                description=migration.description,
+                            )
+                        )
+                        applied.add(migration.version)
+                session.commit()
+                logger.info(
+                    "baselined existing workspace at schema version %s", legacy_version
+                )
+
+        executed: list[Migration] = []
+        for migration in MIGRATIONS:
+            if migration.version in applied:
+                continue
+            logger.info(
+                "applying migration %s (%s)", migration.version, migration.description
+            )
+            try:
+                migration.apply(engine)
+            except SQLAlchemyError:
+                session.rollback()
+                logger.exception("migration %s failed", migration.version)
+                raise
+            session.add(
+                SchemaMigration(
+                    version=migration.version, description=migration.description
+                )
+            )
+            session.commit()
+            executed.append(migration)
+
+        if session.get(AppMetadata, SCHEMA_VERSION_KEY) is None:
+            session.add(AppMetadata(key=SCHEMA_VERSION_KEY, value=SCHEMA_VERSION))
+        else:
+            row = session.get(AppMetadata, SCHEMA_VERSION_KEY)
+            if row is not None:
+                row.value = SCHEMA_VERSION
+        if session.get(AppMetadata, INITIALIZED_AT_KEY) is None:
+            session.add(
+                AppMetadata(key=INITIALIZED_AT_KEY, value=utc_now().isoformat())
+            )
+        session.commit()
+
+    return executed

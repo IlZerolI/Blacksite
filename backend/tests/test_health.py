@@ -38,8 +38,9 @@ def test_database_health_reports_connected_sqlite(client: TestClient, settings) 
     database = body["database"]
     assert database["connected"] is True
     assert database["engine"] == "sqlite"
-    assert database["schema_version"] == "0001"
+    assert database["schema_version"] == "0002"
     assert "app_metadata" in database["tables"]
+    assert "investigations" in database["tables"]
     assert database["location"].endswith("blacksite.db")
     assert database["latency_ms"] >= 0
     assert database["size_bytes"] > 0

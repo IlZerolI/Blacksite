@@ -3,7 +3,7 @@ import type { SystemInfoResponse } from "../../../lib/api/types";
 import { formatPath } from "../../../lib/format";
 import { Badge } from "../../../components/ui/Badge";
 import { Panel } from "../../../components/ui/Panel";
-import { DetailRows, type DetailRow } from "./DetailRows";
+import { DetailRows, type DetailRow } from "../../../components/ui/DetailRows";
 
 export function SystemPanel({ system }: { system: SystemInfoResponse | null }) {
   const rows: DetailRow[] = system

@@ -16,7 +16,7 @@ function AvailableItem({ item }: { item: NavigationItem }) {
     <li>
       <NavLink
         to={item.path}
-        end
+        end={item.path === "/"}
         title={item.description}
         className={({ isActive }) =>
           cn(
