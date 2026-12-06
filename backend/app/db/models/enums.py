@@ -44,3 +44,53 @@ ALLOWED_STATUS_TRANSITIONS: dict[InvestigationStatus, frozenset[InvestigationSta
 }
 
 SORTABLE_FIELDS = ("created_at", "updated_at", "priority", "title")
+
+
+class EventCategory(StrEnum):
+    GENERAL = "general"
+    DIGITAL = "digital"
+    NETWORK = "network"
+    SYSTEM = "system"
+    COMMUNICATION = "communication"
+    FINANCIAL = "financial"
+    LOCATION = "location"
+    DOCUMENT = "document"
+    OTHER = "other"
+
+
+class EventSeverity(StrEnum):
+    INFORMATIONAL = "informational"
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
+class EventConfidence(StrEnum):
+    """How well supported an event is, independent of its severity."""
+
+    UNVERIFIED = "unverified"
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    CONFIRMED = "confirmed"
+
+
+class EventSourceType(StrEnum):
+    MANUAL = "manual"
+    IMPORTED = "imported"
+    OTHER = "other"
+
+
+SEVERITY_RANK: dict[EventSeverity, int] = {
+    EventSeverity.INFORMATIONAL: 1,
+    EventSeverity.LOW: 2,
+    EventSeverity.MEDIUM: 3,
+    EventSeverity.HIGH: 4,
+    EventSeverity.CRITICAL: 5,
+}
+
+EVENT_SORTABLE_FIELDS = ("occurred_at", "created_at", "updated_at", "severity")
+
+#: Severities that warrant attention in workspace summaries.
+ELEVATED_SEVERITIES = (EventSeverity.HIGH, EventSeverity.CRITICAL)

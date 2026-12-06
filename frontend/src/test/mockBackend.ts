@@ -11,14 +11,15 @@ import type {
   InvestigationListResponse,
   InvestigationStats,
 } from "../lib/api/investigations";
+import type { EventListResponse, EventStats } from "../lib/api/events";
 
 export function createDatabaseInfo(overrides: Partial<DatabaseInfo> = {}): DatabaseInfo {
   return {
     connected: true,
     engine: "sqlite",
     location: "C:/Users/analyst/AppData/Roaming/BLACKSITE/blacksite.db",
-    schema_version: "0002",
-    tables: ["app_metadata", "investigations", "schema_migrations"],
+    schema_version: "0003",
+    tables: ["app_metadata", "event_tags", "events", "investigations", "schema_migrations"],
     size_bytes: 24576,
     latency_ms: 0.42,
     error: null,
@@ -78,6 +79,24 @@ export const EMPTY_LIST: InvestigationListResponse = {
   total_pages: 0,
 };
 
+export const EMPTY_EVENT_STATS: EventStats = {
+  total: 0,
+  recent_7_days: 0,
+  high: 0,
+  critical: 0,
+  by_severity: {},
+  by_category: {},
+  top_tags: [],
+};
+
+export const EMPTY_EVENT_LIST: EventListResponse = {
+  items: [],
+  page: 1,
+  page_size: 5,
+  total: 0,
+  total_pages: 0,
+};
+
 export const SAMPLE_INVESTIGATION: Investigation = {
   id: "0f4f4f4f-1111-4222-8333-444455556666",
   title: "Operation Nightfall",
@@ -100,6 +119,8 @@ export interface MockBackendOptions {
   database?: Partial<DatabaseInfo>;
   investigationStats?: InvestigationStats;
   investigationList?: InvestigationListResponse;
+  eventStats?: EventStats;
+  eventList?: EventListResponse;
 }
 
 /** Install a fetch mock that answers the overview's endpoints. */
@@ -111,12 +132,16 @@ export function mockBackendFetch(options: MockBackendOptions = {}) {
   };
   const stats = options.investigationStats ?? EMPTY_STATS;
   const list = options.investigationList ?? EMPTY_LIST;
+  const eventStats = options.eventStats ?? EMPTY_EVENT_STATS;
+  const eventList = options.eventList ?? EMPTY_EVENT_LIST;
 
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = typeof input === "string" ? input : input.toString();
 
     if (url.includes("/api/investigations/stats")) return json(stats);
     if (url.includes("/api/investigations")) return json(list);
+    if (url.includes("/api/events/stats")) return json(eventStats);
+    if (url.includes("/api/events")) return json(eventList);
     if (url.endsWith("/api/health/database")) return json(databaseHealth);
     if (url.endsWith("/api/health")) return json(HEALTH);
     if (url.endsWith("/api/system/info")) return json(systemInfo(database));

@@ -1,137 +1,153 @@
 # BLACKSITE — Development Status
 
-**Current milestone:** Phase 2 — Investigation Management (complete)
+**Current milestone:** Phase 3 — Event Management & Explorer (complete)
 **Application version:** 0.1.0
 **API version:** 1
-**Database schema:** 0002
+**Database schema:** 0003
 
-Phase 1 (foundation) and Phase 2 (investigation management) are implemented and
-verified. Events, timelines, evidence and analysis modules are **not** started.
+Phases 1 (foundation), 2 (investigation management) and 3 (event management and
+explorer) are implemented and verified. Timelines, evidence, correlation and
+reporting are **not** started.
 
 ---
 
-## Phase 2 summary
+## Phase 3 summary
 
-BLACKSITE now manages real investigations end to end: SQLite persistence with a
-versioned migration, a validated REST API, and a registry + case workspace in the
-desktop interface whose overview counts come from the database.
+Events are now first-class records inside investigations. They are stored in
+SQLite with validated categories, severities, confidence levels, sources, tags
+and structured metadata, exposed through a filtered API, and reviewed in a
+dedicated Event Explorer, on each investigation workspace and on the overview.
 
 ### Database
 
-- New table `investigations`:
+- New `events` table:
   - `id` — UUID primary key (string, 36)
-  - `title` — required, 1–200 characters
-  - `description` — required text, default empty, max 5000 characters
-  - `status` — enum `open | active | paused | closed`
-  - `priority` — enum `low | medium | high | critical`
-  - `created_at`, `updated_at` — UTC timestamps, `updated_at` maintained on write
-  - `archived_at` — nullable UTC timestamp
-  - Indexes on `archived_at`, `status`, `priority`, `created_at`, `updated_at`
-- New table `schema_migrations` — ordered migration ledger.
-- Migration runner (`app/db/migrations.py`): `0001` (system metadata) and `0002`
-  (investigations). Existing Phase 1 workspaces are baselined at `0001` and
-  upgraded in place; failures abort startup instead of leaving partial DDL.
-- Timestamps are stored in UTC; response models normalise SQLite's naive values to
-  timezone-aware ISO-8601 (`…Z`) so the UI never renders a local-time misread.
+  - `investigation_id` — foreign key to `investigations.id`, `ON DELETE CASCADE`
+  - `title`, `description`, `event_type`
+  - `category`, `severity`, `confidence`, `source_type` — string enums with
+    CHECK constraints
+  - `occurred_at`, `created_at`, `updated_at` — UTC timestamps
+  - `source_name`, `source_reference`, `location`
+  - `metadata` — JSON object, validated before storage
+  - Indexes on investigation, occurred/created/updated timestamps, category,
+    severity, confidence, source type, and a composite
+    `(investigation_id, occurred_at)` index
+- New `event_tags` table — normalised tags (`event_id`, `tag`) with cascade
+  deletion and an index on `tag`, so tag filtering is exact and indexable.
+- Migration `0003` creates both tables. Migration `0002` workspaces upgrade in
+  place; no workspace is ever recreated or wiped. Foreign-key enforcement makes
+  orphan events impossible and cascades event deletion when an investigation is
+  deleted.
 
 ### API
 
-Implemented in `backend/app/api/routes/investigations.py` on top of
-`backend/app/services/investigations.py` (query construction, transitions,
-transaction boundaries) and `backend/app/schemas/investigation.py` (validation,
-`extra="forbid"`).
+Implemented in `backend/app/api/routes/events.py`, `services/events.py` and
+`schemas/event.py`. Business logic (filtering, sorting, stats, writability
+checks, transactions) lives in the service layer.
 
 | Method | Path                               | Behaviour |
 | ------ | ---------------------------------- | --------- |
-| GET    | `/api/investigations`              | Search (title + description, wildcards escaped), status/priority filters, archived inclusion, sorting (`created_at`, `updated_at`, `priority`, `title`), ordering, pagination with `total`/`total_pages` |
-| GET    | `/api/investigations/stats`        | Non-archived counts by status plus archived count |
-| POST   | `/api/investigations`              | Create, 201 |
-| GET    | `/api/investigations/{id}`         | Retrieve one |
-| PATCH  | `/api/investigations/{id}`         | Partial update; rejects empty/null payloads and invalid status transitions (409) |
-| POST   | `/api/investigations/{id}/archive` | Archive, idempotent; hides from default list, keeps all fields |
-| POST   | `/api/investigations/{id}/restore` | Reopen, idempotent |
-| DELETE | `/api/investigations/{id}`         | Permanent delete, 204 |
+| GET    | `/api/investigations/{id}/events`  | Scoped list; 404 for an unknown investigation |
+| POST   | `/api/investigations/{id}/events`  | Create inside a case (201); rejects archived cases |
+| GET    | `/api/events`                      | Global list with all filters, sorting and pagination |
+| GET    | `/api/events/stats`                | Total, last 7 days, high, critical, severity/category counts, top tags; optional `investigation_id` |
+| GET    | `/api/events/{id}`                 | Event with its investigation summary |
+| PATCH  | `/api/events/{id}`                 | Partial update; rejects nulls, empty payloads and investigation reassignment |
+| DELETE | `/api/events/{id}`                 | Permanent delete (204) |
 
-- Archived cases are read-only (`409 investigation_archived`) until restored.
-- Status transitions: open/active/paused may move between each other and close;
-  `closed` may only stay closed or reopen to `open` (`409 invalid_status_transition`
-  with `details.allowed`).
-- All errors use the Phase 1 envelope with `code`, `message`, `details` and
-  `request_id`; missing cases return `404 investigation_not_found`.
+Filters: investigation, search (title + description, wildcards escaped), category,
+event type (case-insensitive), severity, confidence, source type, repeated tags
+(any match), and an occurred-at date range. Sorting: occurred at, created at,
+updated at, severity. Pagination matches Phase 2 (`page`, `page_size`, `total`,
+`total_pages`).
+
+Validation: UTC timestamps (naive input treated as UTC), plausible year range
+1970–2100, trimmed required fields, enum rejection, normalised tags (lower case,
+deduplicated, 20 × 32 characters, restricted character set), and structured
+metadata (JSON object, ≤25 keys, depth ≤3, ≤8 KB). Errors use the shared
+envelope (`validation_error`, `investigation_not_found`, `event_not_found`,
+`investigation_archived`, `invalid_date_range`).
+
+Archived investigations are read-only for event writes (409
+`investigation_archived`) while their events remain readable. Tags are loaded
+with `selectinload` and lists join investigations up front to avoid N+1 queries.
 
 ### Frontend
 
-- Navigation: **Investigations** is now an available module (Phase 2); the
-  remaining modules stay disabled with milestone labels. Header and sidebar
-  highlight nested case routes.
-- **Registry** (`/investigations`): live table with status/priority badges,
-  description snippet, created/updated timestamps, debounced search, status and
-  priority filters, four sort modes, archived toggle, manual reload, pagination,
-  record count, loading skeleton, error state with retry, and distinct empty
-  states for "no records" and "no matches".
-- **Creation dialog**: accessible modal (focus trap, Escape, backdrop, restored
-  focus), client validation, mapped backend field errors, and list refresh on
-  success.
-- **Case workspace** (`/investigations/:id`): metadata panel (id, status,
-  priority, created, modified, archived), case notes, inline edit form with the
-  same validation and backend error mapping, status options constrained to the
-  allowed transitions, archive with confirmation, restore, and permanent delete
-  with a destructive confirmation. Archived cases render a read-only banner and
-  disable editing.
-- **Overview**: the placeholder investigations panel is gone. It now shows real
-  total/open/active/paused/closed/archived counts, the five most recently
-  modified cases as links, a real empty state, and an error state with retry.
-- Shared primitives added: `Modal`, `ConfirmDialog`, `Field`, `DetailRows`
-  (moved out of the overview feature for reuse).
+- **Event Explorer** (`/events`): dense registry with search, investigation,
+  category, severity, confidence, source, tag and date-range filters; five sort
+  modes; pagination; severity quick-filter chips with live counts; top-tag chips;
+  loading skeletons; error and retry; empty states for both "no events" and "no
+  matches"; notice after a successful creation.
+- **Record event dialog**: investigation selection (locked when launched from a
+  case), title, description, category, event type with suggestions, local
+  date/time (stored as UTC), severity, confidence, source type/name/reference,
+  location, tags and JSON metadata. Client validation, per-field server error
+  mapping, focus trap, Escape handling and focus restoration.
+- **Event detail** (`/events/:id`): description, event metadata, investigation
+  link, occurred/created/updated timestamps, source provenance, tags, severity,
+  confidence, expandable structured metadata, inline editing that preserves
+  creation time and unsaved input on failure, and permanent delete with
+  confirmation.
+- **Investigation workspace**: an Events panel with real totals, high+critical
+  count, records added in the last 7 days, category distribution with
+  proportional bars, severity distribution, five most recent events, a record
+  button pre-bound to the case, and a link into the explorer scoped to that
+  investigation. Archived cases show the panel as read-only.
+- **Overview**: real event totals, events added in the last 7 days, high and
+  critical counts, and the five most recent events with links to event and case.
+- Navigation: Event Explorer is an available Phase 3 module; Timeline and later
+  modules remain visibly disabled.
+- Reused the existing `Modal`, `ConfirmDialog`, `Field`, `Panel`, `Badge`,
+  `DetailRows` primitives and the shared API error handling. No new dependencies.
 
 ---
 
-## Files created or changed
+## Files created or changed in Phase 3
 
 **Backend (new)**
 
-- `app/db/models/enums.py`, `app/db/models/investigation.py`
-- `app/db/migrations.py`
-- `app/schemas/__init__.py`, `app/schemas/investigation.py`
-- `app/services/__init__.py`, `app/services/investigations.py`
-- `app/api/routes/investigations.py`
-- `tests/test_investigations.py`
+- `app/db/models/event.py`
+- `app/schemas/event.py`
+- `app/services/events.py`
+- `app/api/routes/events.py`
+- `tests/test_events.py`
 
 **Backend (changed)**
 
-- `app/db/init_db.py` — bootstrap now runs migrations; re-exports schema constants
-- `app/db/models/__init__.py` — registers `Investigation`
-- `app/main.py` — mounts the investigations router
-- `tests/test_health.py` — expects schema `0002` and the new table
+- `app/db/models/enums.py` — event categories, severities, confidence levels,
+  source types and ranks
+- `app/db/models/__init__.py` — registers `Event`, `EventTag`
+- `app/db/migrations.py` — schema `0003`, event tables
+- `app/main.py` — mounts global and investigation-scoped event routers
+- `tests/test_health.py`, `tests/test_investigations.py` — schema `0003` and
+  migration ledger expectations
 
 **Frontend (new)**
 
-- `lib/api/investigations.ts`
-- `features/investigations/{InvestigationsPage,InvestigationDetailPage}.tsx`
-- `features/investigations/hooks.ts`, `meta.ts`, `errors.ts`
-- `features/investigations/components/{InvestigationTable,InvestigationFields,CreateInvestigationDialog,InvestigationEditForm}.tsx`
-- `features/overview/components/InvestigationsPanel.tsx`
-- `components/ui/{Modal,ConfirmDialog,Field,DetailRows}.tsx`
-- Tests: `features/investigations/InvestigationsPage.test.tsx`,
-  `features/investigations/InvestigationDetailPage.test.tsx`,
-  `test/investigationBackend.ts`
+- `lib/api/events.ts`, `lib/datetime.ts`
+- `features/events/{EventsExplorerPage,EventDetailPage}.tsx`
+- `features/events/{meta,errors,form,hooks}.ts`
+- `features/events/components/{EventTable,EventFields,CreateEventDialog,EventEditForm,InvestigationEventsPanel}.tsx`
+- `features/overview/components/EventsPanel.tsx`
+- Tests: `EventsExplorerPage.test.tsx`, `EventDetailPage.test.tsx`,
+  `InvestigationEvents.test.tsx`, `test/eventBackend.ts`
 
 **Frontend (changed)**
 
-- `lib/navigation.ts` — investigations available, prefix-aware route lookup
-- `components/layout/Sidebar.tsx` — nested routes keep the module active
-- `App.tsx` — registry and case routes
-- `features/overview/OverviewPage.tsx` — live investigations panel
-- `features/overview/components/{SystemPanel,DatabasePanel}.tsx` — shared DetailRows
+- `App.tsx` — `/events` and `/events/:eventId` routes
+- `lib/navigation.ts` — Event Explorer available (Phase 3)
 - `lib/version.ts` — milestone label
-- `test/mockBackend.ts` — investigation fixtures and endpoints
-- `App.test.tsx`, `features/overview/OverviewPage.test.tsx` — updated expectations
+- `features/overview/OverviewPage.tsx` — event panel
+- `features/investigations/InvestigationDetailPage.tsx` — events section
+- `test/mockBackend.ts`, `test/investigationBackend.ts` — event endpoints
+- `App.test.tsx`, `features/overview/OverviewPage.test.tsx` — updated
+  expectations and event coverage
 
-**Removed**
+**Docs**
 
-- `features/overview/components/DetailRows.tsx` (moved to `components/ui`)
-
-No new dependencies were added.
+- `README.md` — phase scope, schema `0003`, event endpoints and rules
+- `DEVELOPMENT_STATUS.md` — this file
 
 ---
 
@@ -139,62 +155,76 @@ No new dependencies were added.
 
 | Command | Result |
 | --- | --- |
-| `pytest` (backend) | **Pass** — 45 tests (23 foundation + 22 investigation tests), 1 third-party deprecation warning |
+| `pytest` (backend) | **Pass** — 75 tests |
 | `ruff check .` (backend) | **Pass** |
 | `tsc --noEmit` (frontend, strict) | **Pass** |
-| `vitest run` (frontend) | **Pass** — 5 files, 25 tests |
-| `vite build` | **Pass** — 355.85 kB JS / 30.33 kB CSS (110 kB / 6.5 kB gzip) |
-| `npm run verify` | see final run below |
+| `vitest run` (frontend) | **Pass** — 8 files, 40 tests |
+| `vite build` | **Pass** — 407.31 kB JS / 32.04 kB CSS (120 kB / 6.8 kB gzip) |
+| `npm run verify` | **Pass** — exit 0 |
 
-New backend coverage: creation defaults/trimming, required/oversized/unknown-field
-validation, enum rejection, pagination and totals, title/description search and
-wildcard escaping, status and priority filters, priority and creation sorting,
-invalid query parameters, 404 envelopes for every verb, update + timestamp
-advance, status transitions (including closed→active rejection), empty/null patch
-rejection, archive idempotency and read-only behaviour, restore, permanent delete,
-stats counts, persistence across a new app instance, and migration of a synthetic
-Phase 1 workspace (schema `0001` → `0002`, ledger rows, no re-application).
+New backend coverage (30 tests): create defaults/full payloads and persistence,
+missing investigation, archived investigation rejection, scalar/enum/unknown
+field validation, date parsing and bounds, tag normalisation and limits, metadata
+shape/size/depth validation, investigation-scoped listing, global investigation
+filter, search, category/severity/confidence/source/event-type filters, tag
+filtering (including repeated tags), date range and invalid range, occurred and
+severity sorting, updated-at sorting, pagination, 404 envelopes, update semantics
+(created_at preserved, tags/metadata replaced, reassignment refused, null/empty
+patch refused), archived read-only behaviour, tag cleanup on delete, cascade
+delete with investigations, global and scoped stats, fresh database tables,
+restart persistence, Phase 2 → Phase 3 migration without data loss, and direct
+foreign-key rejection of orphan events.
 
-New frontend coverage: rendering API records, empty registry, filter request and
-no-match state, debounced search, creation with client validation, creation
-success refreshing the list, backend field errors inside the dialog, load failure
-with retry, detail metadata, inline edit persisting through PATCH, archive with
-confirmation then read-only state, delete confirmation returning to the registry,
-missing case, real overview counts/recent cases, and the overview empty state.
+New frontend coverage (15 tests): registry rendering with all classifications,
+empty state, severity quick filter, workspace pre-filter link, creation with
+client validation and persistence, server field errors, load failure retry,
+pagination, detail metadata/metadata JSON/source display, edit preserving
+creation time, delete confirmation and navigation, missing event, workspace
+counts and recent events, and recording an event pre-bound to a case.
+
+Regression: all Phase 1 and Phase 2 tests still pass; module readiness and
+database summaries were updated for schema `0003`.
 
 ## Live verification
 
-- Restarting the backend against the existing Phase 1 workspace logged
-  `baselined existing workspace at schema version 0001` →
-  `applying migration 0002 (investigations)` and reported schema `0002` with
-  tables `app_metadata, investigations, schema_migrations`.
-- Real API flow executed against `127.0.0.1:8756`: create → patch (title/status) →
-  invalid enum rejected → archive (absent from default list, present with
-  `include_archived=true`) → restore → stats → delete (204) → stats back to zero.
-- Real UI flow in the preview browser: opened the registry, created a case through
-  the dialog (list refreshed with real data), opened its workspace, edited the
-  title (modified timestamp advanced), archived it (banner shown, edit disabled,
-  archived timestamp recorded), then deleted it permanently (redirected to the
-  registry).
-- Overview checked with two real cases: `2 open in workspace`, total 2, active 1,
-  paused 1, and both cases listed under "Recently modified". Those verification
-  records were deleted afterwards; the workspace is back to zero records.
+- The real workspace migrated on startup: `applying migration 0003 (events)`
+  against the existing Phase 2 database; schema `0003` with tables
+  `app_metadata, event_tags, events, investigations, schema_migrations`.
+- Created a case and event through the Event Explorer dialog; verified
+  classification, source, tags and metadata were stored, event time converted to
+  UTC, and the registry, severity chips and top-tag chips updated.
+- Opened the event detail page; edited title, severity and location; confirmed
+  `created_at` was preserved, `updated_at` advanced, and the notice appeared.
+- Created a second event from the investigation workspace with a locked
+  investigation; confirmed counts, category distribution, severity distribution
+  and recent list updated.
+- Overview showed `2 recorded across the workspace`, high 1 / critical 0, and
+  both recent events with links.
+- Deleted an event from its detail page and returned to the explorer with one
+  event remaining.
+- Archived the case: event reads still worked (200) while a patch returned 409
+  `investigation_archived`. Restored the case, then deleted it; its events
+  cascaded to zero (`/api/events/stats` total 0). No verification records remain.
 
 ## Known limitations
 
-1. Deleting an investigation is permanent and cascades nothing yet because no
-   child records exist. When events/evidence arrive they must define explicit
-   delete behaviour rather than relying on this endpoint.
-2. Investigation metadata only: no events, evidence, tags, owners or attachments.
-3. Status transitions are enforced but not auditable — there is no history table
-   yet; that belongs with the event/timeline phases.
-4. The desktop bundle still does not start the backend itself (Phase 10 sidecar
-   work), and installer artifacts were not produced in this phase.
-5. `pytest` still emits one third-party `StarletteDeprecationWarning` about
-   `httpx2`; it does not affect behaviour.
-6. Backend sorting by priority uses an explicit `CASE` expression; new severities
-   must be added there as well as in the enum.
+1. The Event Explorer caps investigation selection at 100 cases (the existing
+   investigations list limit) when choosing a parent case.
+2. Event types are free-form strings rather than a managed vocabulary; this keeps
+   ingestion flexible but permits inconsistent naming.
+3. Events cannot be moved between investigations by design; correcting a mistake
+   requires deleting and re-recording the event.
+4. There is no event history/audit trail; edits overwrite the previous values.
+5. Search covers title and description only, not metadata or tags (tags have a
+   dedicated filter).
+6. `recent_7_days` counts records created in the last week, not events whose
+   occurred-at timestamp is in the last week.
+7. Deleting an investigation permanently deletes its events, as required for
+   referential integrity; the delete confirmation names this behaviour implicitly
+   but does not list the event count.
+8. The desktop bundle still does not start the backend itself (Phase 10 sidecar
+   work); installer artifacts were not produced in this phase.
 
 ## Next phase (not started)
 
-Phase 3 — Event Management and Event Explorer. Awaiting authorisation.
+Phase 4 — Timeline. Awaiting authorisation.

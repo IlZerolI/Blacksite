@@ -17,6 +17,7 @@ import {
 } from "../../lib/api/investigations";
 import { formatUtcTimestamp } from "../../lib/format";
 import { InvestigationEditForm } from "./components/InvestigationEditForm";
+import { InvestigationEventsPanel } from "../events/components/InvestigationEventsPanel";
 import {
   InvestigationPriorityBadge,
   InvestigationStatusBadge,
@@ -252,6 +253,8 @@ export function InvestigationDetailPage() {
             </Panel>
           )}
 
+          <InvestigationEventsPanel investigation={data} />
+
           <Panel title="Record control">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="max-w-md">
@@ -280,8 +283,8 @@ export function InvestigationDetailPage() {
             <DetailRows rows={metadata} />
           </Panel>
           <p className="px-1 font-mono text-3xs leading-relaxed text-faint/70">
-            Phase 2 stores investigation metadata only. Events, evidence and timelines attach
-            to this case in later phases.
+            Events recorded in this case are listed above with real counts. Evidence and
+            timeline reconstruction attach in later phases.
           </p>
         </div>
       </div>

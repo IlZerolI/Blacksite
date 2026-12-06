@@ -8,6 +8,7 @@ import { formatDuration, formatLatency, formatUtcTimestamp } from "../../lib/for
 import { shellLabel } from "../../lib/runtime";
 import { backendOrigin, useBackendStatus } from "../../providers/BackendStatusProvider";
 import { DatabasePanel } from "./components/DatabasePanel";
+import { EventsPanel } from "./components/EventsPanel";
 import { InvestigationsPanel } from "./components/InvestigationsPanel";
 import { ModuleReadinessPanel } from "./components/ModuleReadinessPanel";
 import { StatusTile } from "./components/StatusTile";
@@ -37,7 +38,7 @@ export function OverviewPage() {
       <PageHeader
         eyebrow="Workspace"
         title="Overview"
-        description="Operational status of the local investigation workstation: backend link, SQLite persistence, case registry and module readiness."
+        description="Operational status of the local investigation workstation: backend link, SQLite persistence, case registry, event activity and module readiness."
         actions={
           <>
             <span className="hidden font-mono text-3xs text-faint sm:inline">
@@ -118,6 +119,8 @@ export function OverviewPage() {
       </div>
 
       <InvestigationsPanel />
+
+      <EventsPanel />
 
       <div className="grid gap-4 xl:grid-cols-2">
         <SystemPanel system={system} />

@@ -32,10 +32,11 @@ describe("application shell", () => {
 
     expect(screen.getByRole("link", { name: /Overview/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Investigations/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Event Explorer/ })).toBeInTheDocument();
 
-    const events = screen.getByTitle(/Browse, filter and manage collected events/);
-    expect(events).toHaveAttribute("aria-disabled", "true");
-    expect(screen.queryByRole("link", { name: /Event Explorer/ })).toBeNull();
+    const timeline = screen.getByTitle(/Chronological reconstruction of investigation/);
+    expect(timeline).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByRole("link", { name: /Timeline/ })).toBeNull();
   });
 
   it("shows the live backend connection indicator", async () => {

@@ -5,11 +5,12 @@ intelligence. It is built for defensive, educational and authorised investigativ
 work: organising investigation records, collecting events, reviewing evidence
 provenance and correlating activity.
 
-This repository currently contains **Phase 1 — Project Foundation** and
-**Phase 2 — Investigation Management**: a working desktop shell, a local FastAPI
-backend, a migrated SQLite workspace, live health/diagnostics reporting, and
-full investigation case management (create, search, filter, edit, archive,
-restore and delete) with counts feeding the workspace overview.
+This repository currently contains **Phase 1 — Project Foundation**,
+**Phase 2 — Investigation Management** and **Phase 3 — Event Management &
+Explorer**: a working desktop shell, a local FastAPI backend, a migrated SQLite
+workspace, live health/diagnostics reporting, investigation case management, and
+the recording, filtering, editing and review of events inside investigations
+from a dedicated Event Explorer.
 
 ## Stack
 
@@ -100,7 +101,7 @@ blacksite/
 ├── frontend/                React interface
 │   └── src/
 │       ├── components/      Layout and design-system primitives
-│       ├── features/        Feature modules (overview, investigations)
+│       ├── features/        Feature modules (overview, investigations, events)
 │       ├── lib/             API clients, formatting, navigation
 │       ├── providers/       Backend status context
 │       └── styles/          Design tokens (Tailwind theme)
@@ -145,9 +146,10 @@ database.
 | ------- | ----------------------------------------------------------- |
 | `0001`  | `app_metadata` (schema version, initialisation timestamp)   |
 | `0002`  | `investigations` table and its indexes                      |
+| `0003`  | `events` and `event_tags` tables with their indexes         |
 
-Phase 1 workspaces (schema `0001`) are baselined automatically and upgraded to
-`0002` on the next start without data loss.
+Older workspaces are baselined automatically and upgraded step by step on the
+next start without data loss; existing investigations and metadata are retained.
 
 ## API foundation
 
@@ -164,6 +166,13 @@ Phase 1 workspaces (schema `0001`) are baselined automatically and upgraded to
 | POST   | `/api/investigations/{id}/restore`     | Reopen an archived investigation                  |
 | DELETE | `/api/investigations/{id}`             | Permanently delete (204)                          |
 | GET    | `/api/investigations/stats`            | Counts used by the workspace overview             |
+| GET    | `/api/investigations/{id}/events`      | Events belonging to one investigation             |
+| POST   | `/api/investigations/{id}/events`      | Record an event inside an investigation (201)     |
+| GET    | `/api/events`                          | Global list with search, filters, sorting, pages  |
+| GET    | `/api/events/stats`                    | Event counts for the overview and case workspace  |
+| GET    | `/api/events/{id}`                     | Retrieve one event with its investigation         |
+| PATCH  | `/api/events/{id}`                     | Update an event (investigation is immutable)      |
+| DELETE | `/api/events/{id}`                     | Permanently delete an event (204)                 |
 | GET    | `/api/docs`                            | OpenAPI documentation (interactive)               |
 
 `GET /api/investigations` query parameters:
@@ -189,6 +198,43 @@ Investigation rules:
   default list and from status counts, and are reported separately in stats.
 - `updated_at` advances on every accepted change; all timestamps are UTC and
   returned as ISO-8601 with `Z`.
+
+`GET /api/events` query parameters:
+
+| Parameter          | Values                                                        |
+| ------------------ | ------------------------------------------------------------- |
+| `investigation_id` | Restrict to one case (also used by `/stats`)                   |
+| `search`           | Case-insensitive title/description match (wildcards literal)   |
+| `category`         | `general`, `digital`, `network`, `system`, `communication`, `financial`, `location`, `document`, `other` |
+| `event_type`       | Free-form type, matched case-insensitively                     |
+| `severity`         | `informational`, `low`, `medium`, `high`, `critical`           |
+| `confidence`       | `unverified`, `low`, `medium`, `high`, `confirmed`             |
+| `source_type`      | `manual`, `imported`, `other`                                  |
+| `tag`              | Repeatable; matches events carrying any listed tag             |
+| `occurred_from`    | ISO-8601 lower bound on the event time                         |
+| `occurred_to`      | ISO-8601 upper bound on the event time                         |
+| `sort`             | `occurred_at`, `created_at`, `updated_at`, `severity`          |
+| `order`            | `asc`, `desc`                                                  |
+| `page`, `page_size`| 1-based page; page size 1–100 (default 20)                     |
+
+Event rules:
+
+- Every event belongs to an existing investigation. The association is set on
+  creation and cannot be changed by an update.
+- Titles are required (1–200 characters), event types 1–80, descriptions up to
+  5000; tags are normalised to lower case, deduplicated and limited to 20 × 32
+  characters.
+- Structured metadata must be a JSON object of at most 25 keys, nested no deeper
+  than three levels and no larger than 8 KB; it is stored as descriptive data
+  only and never interpreted or executed.
+- Source information distinguishes manual, imported and other documented
+  sources. Source names and references are metadata; BLACKSITE does not open,
+  parse or execute imported content.
+- Severity and confidence are independent: severity describes impact, confidence
+  describes how well supported the record is.
+- Archived investigations are read-only for events; their existing events remain
+  readable. Deleting an investigation deletes its events through the database
+  foreign key.
 
 Errors use one envelope everywhere:
 
@@ -221,7 +267,7 @@ path, status and duration.
 
 ## Scope
 
-Phase 2 implements investigation records only. Events, timelines, evidence, log
+Phase 3 implements investigations and their events. Timelines, evidence, log
 analysis, network analysis, correlation and reporting are not implemented;
 their navigation entries are visibly disabled and labelled with their milestone
 so the interface never implies unimplemented capabilities. See

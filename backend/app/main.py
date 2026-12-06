@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app import __version__
-from app.api.routes import health, investigations, system
+from app.api.routes import events, health, investigations, system
 from app.core.config import API_VERSION, APP_NAME, Settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
@@ -80,6 +80,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router, prefix="/api")
     app.include_router(system.router, prefix="/api")
     app.include_router(investigations.router, prefix="/api")
+    app.include_router(events.router, prefix="/api")
+    app.include_router(events.scoped_router, prefix="/api")
 
     @app.get("/api", include_in_schema=False)
     def api_root() -> JSONResponse:

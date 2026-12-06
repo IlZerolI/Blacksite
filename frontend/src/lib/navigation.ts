@@ -61,9 +61,9 @@ export const NAVIGATION: readonly NavigationItem[] = [
     path: "/events",
     icon: Activity,
     group: "Workspace",
-    status: "planned",
+    status: "available",
     phase: 3,
-    description: "Browse, filter and manage collected events.",
+    description: "Record, filter and examine events across investigations.",
   },
   {
     id: "timeline",

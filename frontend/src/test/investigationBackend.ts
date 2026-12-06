@@ -162,6 +162,23 @@ export function mockInvestigationBackend(
       return json(statsOf(items));
     }
 
+    // Detail pages embed the events panel; answer its empty-state queries.
+    if (url.pathname === "/api/events/stats") {
+      return json({
+        total: 0,
+        recent_7_days: 0,
+        high: 0,
+        critical: 0,
+        by_severity: {},
+        by_category: {},
+        top_tags: [],
+      });
+    }
+
+    if (url.pathname === "/api/events") {
+      return json({ items: [], page: 1, page_size: 5, total: 0, total_pages: 0 });
+    }
+
     if (url.pathname === "/api/investigations" && method === "GET") {
       return json(listResponse(items, url));
     }
