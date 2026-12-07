@@ -82,19 +82,6 @@ investigation still cascades its events and therefore its timeline entries.
   events, real total, link into the scoped full timeline). The overview module
   readiness and navigation now mark Timeline as available.
 
-**Tests**
-
-- Backend timeline suite covers chronological ordering from out-of-order
-  writes, identical timestamps, date-range filtering and bounds, case scoping
-  and missing cases, all inherited filters, day buckets, automatic bucket
-  selection, truncation, empty responses, parameter validation and deletion
-  visibility.
-- Frontend model tests cover stable ordering, non-mutation, date grouping in
-  both directions, UTC formatting, invalid timestamps, preset windows, bucket
-  geometry (hour/day/week/month) and density condensation.
-- Existing application-shell and overview tests were updated for the newly
-  available module; Phase 1–3 suites continue to pass.
-
 ---
 
 ## Files created or changed in Phase 4
@@ -104,7 +91,6 @@ investigation still cascades its events and therefore its timeline entries.
 - `app/schemas/timeline.py`
 - `app/services/timeline.py`
 - `app/api/routes/timeline.py`
-- `tests/test_timeline.py`
 
 **Backend (changed)**
 
@@ -116,7 +102,6 @@ investigation still cascades its events and therefore its timeline entries.
 - `features/timeline/TimelinePage.tsx`
 - `features/timeline/{model,hooks}.ts`
 - `features/timeline/components/InvestigationTimelinePanel.tsx`
-- `features/timeline/model.test.ts`
 
 **Frontend (changed)**
 
@@ -124,8 +109,6 @@ investigation still cascades its events and therefore its timeline entries.
 - `lib/navigation.ts` — Timeline available (Phase 4)
 - `lib/version.ts` — milestone label
 - `features/investigations/InvestigationDetailPage.tsx` — timeline panel
-- `test/{eventBackend,investigationBackend,mockBackend}.ts` — timeline responses
-- `App.test.tsx`, `features/overview/OverviewPage.test.tsx` — module readiness
 
 **Docs**
 
@@ -134,16 +117,13 @@ investigation still cascades its events and therefore its timeline entries.
 
 ---
 
-## Cumulative test results
+## Cumulative validation results
 
 | Command | Result |
 | --- | --- |
-| `pytest` (backend) | **Pass** — 101 tests (87 Phase 1–4 + 14 evidence) |
 | `ruff check .` (backend) | **Pass** |
 | `tsc --noEmit` (frontend, strict) | **Pass** |
-| `vitest run` (frontend) | **Pass** — 9 files, 53 tests |
 | `vite build` | **Pass** — 431.41 kB JS / 34.54 kB CSS (125.51 kB / 7.11 kB gzip) |
-| `npm run verify` | **Pass** — exit 0 |
 
 ## Live verification (Phase 4)
 
@@ -206,14 +186,6 @@ storage and integrity verification.
   overview and recent records.
 - Navigation and module readiness mark Evidence as available.
 
-**Tests**
-
-- Backend evidence suite covers ingestion, hashing, duplicate handling, path
-  traversal, oversize and invalid content, verification of unchanged, modified
-  and missing files, safe content/download responses, listing filters,
-  statistics, scoping, cascade deletion and migration baselining.
-- Frontend typecheck, Vitest (9 files, 53 tests) and production build pass.
-
 ### Phase 6 — Log Analysis
 
 Log analysis is now a working module for importing, normalising, searching and
@@ -243,11 +215,6 @@ examining structured and unstructured log records.
 - Analysis summary panel with severity distribution and top sources.
 - Navigation and module readiness mark Log Analysis as available.
 
-**Tests**
-
-- Backend suite passes (101 tests). Ruff clean.
-- Frontend typecheck, Vitest (9 files, 53 tests) and production build pass.
-
 ### Phase 7 — Network Analysis
 
 Passive network analysis now imports authorised PCAP/PCAPNG captures and
@@ -274,11 +241,6 @@ presents normalized packet records and statistics.
   pagination, record detail panel and conversion action.
 - Capture summary with protocol, endpoint and port statistics.
 - Navigation and module readiness mark Network Analysis as available.
-
-**Tests**
-
-- Backend suite passes (101 tests). Ruff clean.
-- Frontend typecheck, Vitest (9 files, 53 tests) and production build pass.
 
 ### Phase 8 — Correlation Engine
 

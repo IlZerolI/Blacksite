@@ -37,6 +37,5 @@ run("installing desktop dependencies", npmCommand, ["install"]);
 console.log(
   "\n[blacksite] setup complete.\n" +
     "  npm run dev         React UI + FastAPI backend in the browser\n" +
-    "  npm run dev:desktop Tauri desktop shell + backend\n" +
-    "  npm test            backend and frontend test suites\n",
+    "  npm run dev:desktop Tauri desktop shell + backend\n",
 );

@@ -15,7 +15,6 @@ This repository currently contains **Phase 1 — Project Foundation**, **Phase 2
 | UI         | React 19, TypeScript, Vite, Tailwind CSS v4, Lucide |
 | Backend    | Python 3.11+, FastAPI, Pydantic, SQLAlchemy 2     |
 | Database   | SQLite (WAL, foreign keys enforced)               |
-| Tests      | Pytest (backend), Vitest + React Testing Library  |
 
 The interface never talks to the database directly. It calls the local backend
 over HTTP at `http://127.0.0.1:8756`.
@@ -71,12 +70,10 @@ npm run desktop       # Tauri only (expects the backend to be running)
 
 ```bash
 npm run typecheck                     # TypeScript, strict mode
-npm run test:backend                  # Pytest
-npm run test:web                      # Vitest + React Testing Library
 npm run lint:backend                  # Ruff
 npm run build:web                     # Production UI build
 npm run build:desktop                 # Tauri installers (Windows/MSI/NSIS)
-npm run verify                        # typecheck + both test suites + UI build
+npm run verify                        # typecheck + UI build
 ```
 
 ## Project structure
@@ -91,7 +88,6 @@ blacksite/
 │   │   ├── schemas/         Pydantic request/response contracts
 │   │   ├── services/        Business logic behind the routes
 │   │   └── main.py          Application factory
-│   ├── tests/               Pytest suite
 │   └── requirements*.txt
 ├── frontend/                React interface
 │   └── src/
