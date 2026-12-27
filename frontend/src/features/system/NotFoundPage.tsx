@@ -10,14 +10,14 @@ export function NotFoundPage() {
       <PageHeader
         eyebrow="Navigation"
         title="Section unavailable"
-        description="The requested workspace section is not part of this build."
+        description="The address does not match any workspace section."
       />
       <Panel title="Unresolved route">
         <div className="flex items-start gap-2 py-2">
           <AlertTriangle className="mt-[2px] size-4 text-warn" aria-hidden="true" />
           <div>
             <p className="text-xs text-ink">
-              This section has not been implemented or the address is incorrect.
+              Check the address, or use the navigation to open a workspace module.
             </p>
             <Link
               to="/"

@@ -20,7 +20,7 @@ export function Panel({
 }: PanelProps) {
   return (
     <section
-      className={cn("border border-line bg-panel", className)}
+      className={cn("min-w-0 border border-line bg-panel", className)}
       aria-label={title}
     >
       {(title || actions) && (

@@ -64,9 +64,41 @@ function PlannedItem({ item }: { item: NavigationItem }) {
   );
 }
 
+export function MobileNav() {
+  return (
+    <nav aria-label="Primary" className="border-b border-line bg-void md:hidden">
+      <ul className="flex gap-1 overflow-x-auto px-2 py-1.5">
+        {NAVIGATION.filter((item) => item.status === "available").map((item) => {
+          const Icon = item.icon;
+          return (
+            <li key={item.id} className="shrink-0">
+              <NavLink
+                to={item.path}
+                end={item.path === "/"}
+                title={item.description}
+                className={({ isActive }) =>
+                  cn(
+                    "flex h-8 items-center gap-1.5 border px-2 text-2xs whitespace-nowrap transition-colors",
+                    isActive
+                      ? "border-accent bg-elevated font-medium text-ink"
+                      : "border-transparent text-muted hover:bg-elevated/70 hover:text-ink",
+                  )
+                }
+              >
+                <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                {item.label}
+              </NavLink>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
 export function Sidebar() {
   return (
-    <aside className="flex w-[236px] shrink-0 flex-col border-r border-line bg-void">
+    <aside className="hidden w-[236px] shrink-0 flex-col border-r border-line bg-void md:flex">
       <div className="flex items-center gap-2.5 border-b border-line px-3.5 py-3.5">
         <div className="relative grid size-7 shrink-0 place-items-center border border-edge bg-elevated">
           <Crosshair className="size-4 text-accent" strokeWidth={1.6} aria-hidden="true" />

@@ -3,9 +3,13 @@
 BLACKSITE is a local-first desktop workspace for digital investigation and event
 intelligence. It is built for defensive, educational and authorised investigative
 work: organising investigation records, collecting events, reviewing evidence
-provenance and correlating activity.
+provenance, importing logs and network captures, correlating activity and
+generating reports.
 
-This repository currently contains **Phase 1 — Project Foundation**, **Phase 2 — Investigation Management**, **Phase 3 — Event Management & Explorer**, **Phase 4 — Timeline Engine** and **Phase 5 — Evidence Management**: a working desktop shell, a local FastAPI backend, a migrated SQLite workspace, live health/diagnostics reporting, investigation case management, the recording, filtering, editing and review of events, an interactive chronological timeline over those events, and secure evidence ingestion with SHA-256 integrity verification.
+The workspace is implemented across eleven modules: Overview, Investigations,
+Event Explorer, Timeline, Evidence, Log Analysis, Network Analysis, File Analysis,
+Correlation Engine, Reports and Settings. Data stays on the local machine. The
+interface talks only to the local FastAPI backend over loopback HTTP.
 
 ## Stack
 
@@ -27,15 +31,15 @@ over HTTP at `http://127.0.0.1:8756`.
   shell (`npm run dev:desktop`, `npm run build:desktop`). The browser-based
   development mode does not need Rust.
 
-Windows note: Tauri needs a working linker. This repository was built and
-verified with the GNU toolchain (`rustup default stable-x86_64-pc-windows-gnu`)
-plus WinLibs binutils (`dlltool.exe`, `gcc`, `ld`) on `PATH`; alternatively
-install "Desktop development with C++" from the Visual Studio Build Tools and use
-the default MSVC toolchain. The library crate type is `rlib` because MinGW
-cannot link Tauri's default `staticlib`/`cdylib` output (export table overflow);
+Windows note: Tauri needs a working linker. The desktop shell was built with the
+GNU toolchain (`rustup default stable-x86_64-pc-windows-gnu`) plus WinLibs
+binutils (`dlltool.exe`, `gcc`, `ld`) on `PATH`; alternatively install
+"Desktop development with C++" from the Visual Studio Build Tools and use the
+default MSVC toolchain. The library crate type is `rlib` because MinGW cannot
+link Tauri's default `staticlib`/`cdylib` output (export table overflow);
 mobile targets would add those crate types.
 
-## Installation
+## Installation (first time only)
 
 ```bash
 npm run setup
@@ -44,26 +48,41 @@ npm run setup
 `setup` creates `backend/.venv`, installs the backend Python dependencies, and
 installs the frontend and desktop Node dependencies.
 
-## Running
+## Start the server and the client
+
+The quickest way — one command starts the backend server and the browser client
+together:
 
 ```bash
-# FastAPI backend + Vite UI (browser development)
 npm run dev
-
-# Tauri desktop shell + backend
-npm run dev:desktop
 ```
 
-- UI (dev server): <http://127.0.0.1:1420>
-- Backend API: <http://127.0.0.1:8756>
+Wait until both lines `[api]` and `[web]` show that they are ready, then open:
+
+- Client (UI): <http://127.0.0.1:1420>
+- Server (API): <http://127.0.0.1:8756>
 - API documentation: <http://127.0.0.1:8756/api/docs>
 
-Individual processes:
+Stop both processes with `Ctrl+C` in the terminal.
+
+If you want two separate terminals (for example to restart only one side):
 
 ```bash
-npm run dev:backend   # FastAPI only
-npm run dev:web       # Vite only
-npm run desktop       # Tauri only (expects the backend to be running)
+# Terminal 1 — backend server only
+npm run dev:backend
+
+# Terminal 2 — web client only
+npm run dev:web
+```
+
+Start the backend first, then the client. The client shows `OFFLINE` in the
+header until the backend answers at `http://127.0.0.1:8756`.
+
+Desktop shell (optional, needs Rust):
+
+```bash
+npm run dev:desktop   # Tauri shell + backend
+npm run desktop       # Tauri shell only (expects the backend to be running)
 ```
 
 ## Verification
@@ -72,9 +91,13 @@ npm run desktop       # Tauri only (expects the backend to be running)
 npm run typecheck                     # TypeScript, strict mode
 npm run lint:backend                  # Ruff
 npm run build:web                     # Production UI build
-npm run build:desktop                 # Tauri installers (Windows/MSI/NSIS)
 npm run verify                        # typecheck + UI build
+npm run build:desktop                 # Tauri installers (Windows/MSI/NSIS)
 ```
+
+The repository currently contains no automated test suite. The backend `pytest`
+run collects zero tests and the frontend has no test script. `npm run build:desktop`
+was not run during the last check because it needs a Rust toolchain.
 
 ## Project structure
 
@@ -92,13 +115,13 @@ blacksite/
 ├── frontend/                React interface
 │   └── src/
 │       ├── components/      Layout and design-system primitives
-│       ├── features/        Feature modules (overview, investigations, events)
+│       ├── features/        Feature modules
 │       ├── lib/             API clients, formatting, navigation
 │       ├── providers/       Backend status context
 │       └── styles/          Design tokens (Tailwind theme)
 ├── src-tauri/               Tauri 2 desktop shell
 ├── scripts/                 Development and setup scripts
-└── DEVELOPMENT_STATUS.md    Phase progress and verification log
+└── DEVELOPMENT_STATUS.md    Module status and known limitations
 ```
 
 ## Configuration
@@ -115,6 +138,8 @@ Backend settings use the `BLACKSITE_` prefix and can be supplied through
 | `BLACKSITE_LOG_FORMAT`  | `text` (`json` for machine-readable logs) |
 | `BLACKSITE_DATABASE_URL`| `sqlite:///<data dir>/blacksite.db`       |
 | `BLACKSITE_DATA_DIR`    | Platform application data directory       |
+| `BLACKSITE_EVIDENCE_MAX_BYTES` | `52428800` (50 MiB per evidence file) |
+| `BLACKSITE_EVIDENCE_TEXT_PREVIEW_BYTES` | `200000` (text preview limit) |
 
 The SQLite database is created on first launch at:
 
@@ -128,30 +153,29 @@ back to `http://127.0.0.1:8756`.
 ## Database schema and migrations
 
 Schema changes are applied by an in-process, ordered migration runner
-(`backend/app/db/migrations.py`) and recorded in `schema_migrations`. It replaces
-a migration framework: each step is a small idempotent DDL operation, applied once
-per workspace, and failures abort startup instead of leaving a half-upgraded
-database.
+(`backend/app/db/migrations.py`) and recorded in `schema_migrations`. Each step
+is a small idempotent DDL operation, applied once per workspace, and failures
+abort startup instead of leaving a half-upgraded database.
 
 | Version | Contents                                                    |
 | ------- | ----------------------------------------------------------- |
 | `0001`  | `app_metadata` (schema version, initialisation timestamp)   |
 | `0002`  | `investigations` table and its indexes                      |
 | `0003`  | `events` and `event_tags` tables with their indexes         |
-| `0004`  | `evidence` and `evidence_tags` tables with their indexes   |
-| `0005`  | `log_imports` table and its indexes                        |
-| `0006`  | `log_records` table and its indexes                        |
-
-Phase 4 adds no schema change: the timeline is a read-only projection over the
-existing `events` table, so event records and their timestamps are preserved.
-Phase 5 stores evidence files in an application-controlled data directory and
-records their metadata, SHA-256 hash, provenance and integrity status in the
-`evidence` table; tags are normalised into `evidence_tags`.
+| `0004`  | `evidence` and `evidence_tags` tables with their indexes    |
+| `0005`  | `log_imports` table and its indexes                         |
+| `0006`  | `log_records` table and its indexes                         |
+| `0007`  | `network_datasets` table and its indexes                    |
+| `0008`  | `network_records` table and its indexes                     |
 
 Older workspaces are baselined automatically and upgraded step by step on the
-next start without data loss; existing investigations and metadata are retained.
+next start without data loss; existing records and metadata are retained.
+Timeline, correlation, reports and File Analysis add no tables. The timeline is
+a read-only projection over `events`, correlation is computed on demand from
+stored records, reports are generated on demand, and File Analysis runs in the
+browser without uploading or storing files.
 
-## API foundation
+## API overview
 
 | Method | Path                                   | Purpose                                           |
 | ------ | -------------------------------------- | ------------------------------------------------- |
@@ -176,22 +200,25 @@ next start without data loss; existing investigations and metadata are retained.
 | GET    | `/api/timeline`                        | Chronological projection with density buckets     |
 | GET    | `/api/evidence`                        | Evidence list with search, filters, sorting, pages |
 | GET    | `/api/evidence/stats`                  | Evidence counts and integrity overview            |
-| GET    | `/api/evidence/{id}`                   | Retrieve one evidence record                     |
-| POST   | `/api/investigations/{id}/evidence`   | Import evidence into a case (multipart, 201)     |
+| GET    | `/api/evidence/{id}`                   | Retrieve one evidence record                      |
+| POST   | `/api/investigations/{id}/evidence`    | Import evidence into a case (multipart, 201)      |
 | GET    | `/api/evidence/{id}/content`           | Controlled inline preview (text/image only)       |
-| GET    | `/api/evidence/{id}/download`          | Download the stored original file                |
-| POST   | `/api/logs/import`                    | Import a log file into a case (multipart, 201)   |
-| GET    | `/api/logs`                            | Log records with filters, sorting, pagination    |
-| GET    | `/api/logs/stats`                      | Log volume, severity and source statistics       |
-| GET    | `/api/logs/{id}`                       | Retrieve one log record                          |
-| POST   | `/api/logs/{id}/convert-to-event`      | Convert a log record into an event (201)         |
-| POST   | `/api/network/import`                  | Import a PCAP/PCAPNG dataset (multipart, 201)    |
-| GET    | `/api/network`                          | Network records with filters and pagination       |
-| GET    | `/api/network/stats`                    | Protocol, endpoint and volume statistics          |
-| GET    | `/api/network/{id}`                     | Retrieve one network record                       |
-| POST   | `/api/network/{id}/convert-to-event`    | Convert a network record into an event (201)      |
-| POST   | `/api/evidence/{id}/verify`            | Recompute SHA-256 and report integrity           |
+| GET    | `/api/evidence/{id}/download`          | Download the stored original file                 |
+| POST   | `/api/evidence/{id}/verify`            | Recompute SHA-256 and report integrity            |
 | DELETE | `/api/evidence/{id}`                   | Permanently delete evidence and stored file (204) |
+| POST   | `/api/logs/import`                     | Import a log file into a case (multipart, 201)    |
+| GET    | `/api/logs`                            | Log records with filters, sorting, pagination     |
+| GET    | `/api/logs/stats`                      | Log volume, severity and source statistics        |
+| GET    | `/api/logs/{id}`                       | Retrieve one log record                           |
+| POST   | `/api/logs/{id}/convert-to-event`      | Convert a log record into an event (201)          |
+| POST   | `/api/network/import`                  | Import a PCAP/PCAPNG dataset (multipart, 201)     |
+| GET    | `/api/network/datasets`                | List imported network datasets                    |
+| GET    | `/api/network`                         | Network records with filters and pagination       |
+| GET    | `/api/network/stats`                   | Protocol, endpoint and volume statistics          |
+| GET    | `/api/network/{id}`                    | Retrieve one network record                       |
+| POST   | `/api/network/{id}/convert-to-event`   | Convert a network record into an event (201)      |
+| GET    | `/api/correlation`                     | Explainable links and clusters across records     |
+| GET    | `/api/reports`                         | Markdown report for one case or the workspace     |
 | GET    | `/api/docs`                            | OpenAPI documentation (interactive)               |
 
 `GET /api/investigations` query parameters:
@@ -261,7 +288,7 @@ Event rules:
 | ------------------ | ------------------------------------------------------------- |
 | `investigation_id` | Restrict to one case (404 when it does not exist)             |
 | `search`           | Title/description match (wildcards literal)                   |
-| `category`, `severity`, `confidence`, `source_type` | Same vocabularies as `/api/events` |
+| `category`, `event_type`, `severity`, `confidence`, `source_type` | Same vocabularies as `/api/events` |
 | `tag`              | Repeatable; matches events carrying any listed tag            |
 | `occurred_from`, `occurred_to` | ISO-8601 bounds; an inverted range is rejected (`invalid_date_range`) |
 | `order`            | `asc` (default) or `desc`                                     |
@@ -281,6 +308,27 @@ Timeline rules:
   an explicit "show more" control instead of mounting thousands of nodes.
 - `auto` chooses hourly buckets for spans up to two days, daily up to 62 days,
   weekly up to 400 days, and monthly beyond that.
+
+Feature limits and behaviour:
+
+- **Evidence** files default to a 50 MiB limit (`BLACKSITE_EVIDENCE_MAX_BYTES`).
+  Files are stored under generated names in the BLACKSITE data directory.
+  Text previews are limited to 200,000 bytes and images to PNG, JPEG, GIF and
+  WebP. Other types are download-only.
+- **Log Analysis** accepts plain text, JSON Lines, JSON, CSV and common
+  syslog/application formats, with a 25 MiB limit per import. Malformed lines
+  become warnings instead of aborting the import.
+- **Network Analysis** parses classic PCAP and PCAPNG in pure Python, with a
+  100 MiB limit per import and a 200,000 packet cap. It stores packet metadata
+  only and never executes payloads.
+- **Correlation** is heuristic and explainable: links come from direct
+  conversions, shared IP addresses, shared domains, shared tags and temporal
+  proximity, and each link reports its reason and score.
+- **Reports** are generated in Markdown on demand. Each section includes up to
+  200 of the most recent items.
+- **File Analysis** runs entirely in the browser. It shows file metadata,
+  SHA-256 hashes and small text previews for selected files. Nothing is uploaded
+  or stored in the workspace database.
 
 Errors use one envelope everywhere:
 
@@ -313,9 +361,9 @@ path, status and duration.
 
 ## Scope
 
-Phases 1–10 implement the complete BLACKSITE workspace: investigations,
-events, timeline, evidence, log analysis, network analysis, correlation,
-reporting and settings. their navigation
-entries are visibly disabled and labelled with their milestone so the interface
-never implies unimplemented capabilities. See `DEVELOPMENT_STATUS.md` for the
-current milestone and the roadmap.
+All eleven modules are available: Overview, Investigations, Event Explorer,
+Timeline, Evidence, Log Analysis, Network Analysis, File Analysis, Correlation
+Engine, Reports and Settings. See `DEVELOPMENT_STATUS.md` for module details and
+known limitations.
+
+Use BLACKSITE only with data you own or are authorised to examine.

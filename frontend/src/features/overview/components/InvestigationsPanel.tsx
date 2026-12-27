@@ -91,7 +91,8 @@ export function InvestigationsPanel() {
               <p className="label-caps">Recently modified</p>
               <Badge tone="neutral">Latest 5</Badge>
             </div>
-            <table className="w-full text-left">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
               <thead>
                 <tr className="border-b border-line">
                   <th className="label-caps px-2 py-1.5 font-semibold">Case</th>
@@ -125,7 +126,8 @@ export function InvestigationsPanel() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+              </table>
+            </div>
           </div>
         </div>
       )}

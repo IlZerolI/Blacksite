@@ -110,24 +110,27 @@ export function LogAnalysisPage() {
 
       <Panel title="Filters">
         <div className="grid gap-3 md:grid-cols-4">
-          <Field label="Investigation ID" htmlFor="investigation-id">
+          <Field label="Investigation ID" htmlFor="log-investigation">
             <input
+              id="log-investigation"
               className="h-7 w-full border border-edge bg-inset px-2 text-2xs text-ink"
               value={params.investigation_id ?? ""}
               onChange={(event) => updateParam("investigation_id", event.target.value || undefined)}
               placeholder="case id"
             />
           </Field>
-          <Field label="Search" htmlFor="search">
+          <Field label="Search" htmlFor="log-search">
             <input
+              id="log-search"
               className="h-7 w-full border border-edge bg-inset px-2 text-2xs text-ink"
               value={params.search ?? ""}
               onChange={(event) => updateParam("search", event.target.value)}
               placeholder="message or host"
             />
           </Field>
-          <Field label="Severity" htmlFor="severity">
+          <Field label="Severity" htmlFor="log-severity">
             <select
+              id="log-severity"
               className="h-7 w-full border border-edge bg-inset px-2 text-2xs text-ink"
               value={params.severity ?? ""}
               onChange={(event) => updateParam("severity", event.target.value)}
@@ -140,36 +143,41 @@ export function LogAnalysisPage() {
               ))}
             </select>
           </Field>
-          <Field label="Source" htmlFor="source">
+          <Field label="Source" htmlFor="log-source">
             <input
+              id="log-source"
               className="h-7 w-full border border-edge bg-inset px-2 text-2xs text-ink"
               value={params.source ?? ""}
               onChange={(event) => updateParam("source", event.target.value)}
             />
           </Field>
-          <Field label="Host" htmlFor="host">
+          <Field label="Host" htmlFor="log-host">
             <input
+              id="log-host"
               className="h-7 w-full border border-edge bg-inset px-2 text-2xs text-ink"
               value={params.host ?? ""}
               onChange={(event) => updateParam("host", event.target.value)}
             />
           </Field>
-          <Field label="Application" htmlFor="application">
+          <Field label="Application" htmlFor="log-application">
             <input
+              id="log-application"
               className="h-7 w-full border border-edge bg-inset px-2 text-2xs text-ink"
               value={params.application ?? ""}
               onChange={(event) => updateParam("application", event.target.value)}
             />
           </Field>
-          <Field label="Category" htmlFor="category">
+          <Field label="Category" htmlFor="log-category">
             <input
+              id="log-category"
               className="h-7 w-full border border-edge bg-inset px-2 text-2xs text-ink"
               value={params.category ?? ""}
               onChange={(event) => updateParam("category", event.target.value)}
             />
           </Field>
-          <Field label="Order" htmlFor="order">
+          <Field label="Order" htmlFor="log-order">
             <select
+              id="log-order"
               className="h-7 w-full border border-edge bg-inset px-2 text-2xs text-ink"
               value={params.order ?? "desc"}
               onChange={(event) => updateParam("order", event.target.value)}
@@ -402,16 +410,18 @@ function ImportLogDialog({
           Files are parsed locally; contents are never executed.
         </p>
         <div className="mt-3 space-y-3">
-          <Field label="Investigation ID" htmlFor="investigation-id">
+          <Field label="Investigation ID" htmlFor="log-import-investigation">
             <input
+              id="log-import-investigation"
               className="h-7 w-full border border-edge bg-inset px-2 text-2xs text-ink"
               value={investigationId}
               onChange={(event) => setInvestigationId(event.target.value)}
               placeholder="case id"
             />
           </Field>
-          <Field label="Log file" htmlFor="log-file">
+          <Field label="Log file" htmlFor="log-import-file">
             <input
+              id="log-import-file"
               type="file"
               className="block w-full text-2xs text-muted"
               onChange={(event) => setFile(event.target.files?.[0] ?? null)}

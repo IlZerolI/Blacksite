@@ -23,7 +23,6 @@ export interface NavigationItem {
   icon: LucideIcon;
   group: NavigationGroup;
   status: ModuleStatus;
-  phase: number | null;
   description: string;
 }
 
@@ -42,7 +41,6 @@ export const NAVIGATION: readonly NavigationItem[] = [
     icon: LayoutDashboard,
     group: "Workspace",
     status: "available",
-    phase: 1,
     description: "Workspace status, system diagnostics and module readiness.",
   },
   {
@@ -52,7 +50,6 @@ export const NAVIGATION: readonly NavigationItem[] = [
     icon: FolderKanban,
     group: "Workspace",
     status: "available",
-    phase: 2,
     description: "Create, archive and search investigation records.",
   },
   {
@@ -62,7 +59,6 @@ export const NAVIGATION: readonly NavigationItem[] = [
     icon: Activity,
     group: "Workspace",
     status: "available",
-    phase: 3,
     description: "Record, filter and examine events across investigations.",
   },
   {
@@ -72,7 +68,6 @@ export const NAVIGATION: readonly NavigationItem[] = [
     icon: ScrollText,
     group: "Workspace",
     status: "available",
-    phase: 4,
     description: "Chronological reconstruction of investigation activity.",
   },
   {
@@ -82,7 +77,6 @@ export const NAVIGATION: readonly NavigationItem[] = [
     icon: Archive,
     group: "Analysis",
     status: "available",
-    phase: 5,
     description: "Evidence registry, provenance and integrity hashes.",
   },
   {
@@ -92,7 +86,6 @@ export const NAVIGATION: readonly NavigationItem[] = [
     icon: FileSearch,
     group: "Analysis",
     status: "available",
-    phase: 6,
     description: "Import and normalise structured log datasets.",
   },
   {
@@ -102,7 +95,6 @@ export const NAVIGATION: readonly NavigationItem[] = [
     icon: Network,
     group: "Analysis",
     status: "available",
-    phase: 7,
     description: "Passive analysis of authorised network activity data.",
   },
   {
@@ -112,7 +104,6 @@ export const NAVIGATION: readonly NavigationItem[] = [
     icon: FileSearch,
     group: "Analysis",
     status: "available",
-    phase: null,
     description: "File metadata and artefact inspection.",
   },
   {
@@ -122,7 +113,6 @@ export const NAVIGATION: readonly NavigationItem[] = [
     icon: Workflow,
     group: "Analysis",
     status: "available",
-    phase: 8,
     description: "Explainable relationships between records.",
   },
   {
@@ -132,7 +122,6 @@ export const NAVIGATION: readonly NavigationItem[] = [
     icon: FileText,
     group: "Output",
     status: "available",
-    phase: 9,
     description: "Generate investigation reports from stored data.",
   },
   {
@@ -142,15 +131,9 @@ export const NAVIGATION: readonly NavigationItem[] = [
     icon: Settings2,
     group: "System",
     status: "available",
-    phase: 10,
-    description: "Workspace configuration, backups and versioning.",
+    description: "Workspace configuration and version information.",
   },
 ];
-
-export function phaseLabel(item: NavigationItem): string {
-  if (item.phase === null) return "Later phase";
-  return `Phase ${item.phase}`;
-}
 
 export function findNavigationByPath(path: string): NavigationItem | undefined {
   const exact = NAVIGATION.find((item) => item.path === path);

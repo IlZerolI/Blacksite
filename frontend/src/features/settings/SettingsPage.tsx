@@ -41,7 +41,7 @@ export function SettingsPage() {
       <PageHeader
         eyebrow="System / Settings"
         title="Settings"
-        description="Workspace configuration, backups and versioning."
+        description="Workspace configuration and version information."
         actions={
           <Button size="sm" onClick={() => void load()} disabled={loading}>
             {loading ? <Spinner /> : null}

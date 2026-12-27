@@ -33,13 +33,13 @@ export function FileAnalysisPage() {
   const [analyses, setAnalyses] = useState<FileAnalysis[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const handleFiles = async (files: FileList | null) => {
-    if (!files || files.length === 0) return;
+  const handleFiles = async (files: File[]) => {
+    if (files.length === 0) return;
     setLoading(true);
     const next: FileAnalysis[] = [];
-    for (const file of Array.from(files)) {
+    for (const file of files) {
       const analysis: FileAnalysis = {
-        id: `${file.name}-${file.size}-${file.lastModified}`,
+        id: `${file.name}-${file.size}-${file.lastModified}-${crypto.randomUUID()}`,
         file,
         sha256: null,
         preview: null,
@@ -47,7 +47,11 @@ export function FileAnalysisPage() {
       };
       try {
         analysis.sha256 = await sha256(file);
-        if (file.type.startsWith("text/") || file.size <= 64 * 1024) {
+        const isText =
+          file.type.startsWith("text/") ||
+          file.type === "application/json" ||
+          /\.(txt|log|csv|json|jsonl|md|xml|ya?ml)$/i.test(file.name);
+        if (isText) {
           const text = await file.text();
           analysis.preview = text.slice(0, 2000);
         }
@@ -79,7 +83,11 @@ export function FileAnalysisPage() {
                 type="file"
                 multiple
                 className="hidden"
-                onChange={(event) => void handleFiles(event.target.files)}
+                onChange={(event) => {
+                  const files = Array.from(event.target.files ?? []);
+                  event.target.value = "";
+                  void handleFiles(files);
+                }}
               />
             </label>
             <Button size="sm" variant="secondary" onClick={clear} disabled={analyses.length === 0}>

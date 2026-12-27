@@ -1,284 +1,145 @@
 # BLACKSITE — Development Status
 
-**Current milestone:** Phase 10 — Settings (complete)
 **Application version:** 0.1.0
 **API version:** 1
-**Database schema:** 0008 (Phase 7 adds `network_datasets` and `network_records`)
+**Database schema:** 0008
 
-Phases 1–5 are implemented and verified. Log analysis, network analysis,
-correlation, reporting, settings and packaged desktop lifecycle are **not**
-started.
+All eleven workspace modules are available in the UI and backed by the local
+FastAPI service. The interface no longer shows phase or milestone labels.
 
----
+## Modules
 
-## Phase summary
+### Overview
 
-### Phase 1 — Foundation
+Live workspace status from the local backend: backend link, SQLite health,
+schema version and tables, system information, latest investigations, latest
+events and a module readiness table showing all 11 modules as available.
 
-Tauri 2 desktop shell, React 19 + TypeScript + Vite + Tailwind UI, local FastAPI
-backend bound to loopback, SQLite (WAL, foreign keys) with an in-process
-versioned migration runner, structured request logging, health/database/system
-endpoints, strict configuration validation and the initial design system.
-Schema `0001` introduces `app_metadata` and `schema_migrations`.
-
-### Phase 2 — Investigation management
+### Investigations
 
 Investigation CRUD with validated title/description, status transitions,
 priority, search, sorting, pagination, archiving/restoration and workspace
 statistics. Schema `0002` introduces `investigations` and its indexes. Archived
 cases are read-only and excluded from default lists.
 
-### Phase 3 — Event management and explorer
+### Event Explorer
 
 Events belong to an investigation and carry validated category, event type,
 severity, confidence, source type/name/reference, location, normalised tags and
 structured metadata (≤25 keys, depth 3, 8 KB). Schema `0003` introduces `events`
 and `event_tags` with cascade deletion, foreign-key enforcement and filter
 indexes. Global and investigation-scoped endpoints provide filtering, sorting,
-pagination and statistics. The Event Explorer, event detail page, creation/edit
-dialogs, workspace Events panel and overview event panel are implemented.
-Event `occurred_at` is immutable in meaning but editable in value; the
-investigation association is immutable.
+pagination and statistics. Includes the Event Explorer, event detail page,
+creation/edit dialogs, workspace Events panel and overview event panel.
 
-### Phase 4 — Timeline Engine
+### Timeline
 
-The timeline is a read-only projection over the existing event records. It adds
-no tables or columns and never rewrites event timestamps; deleting an
-investigation still cascades its events and therefore its timeline entries.
-
-**Backend**
+The timeline is a read-only projection over existing event records. It adds no
+tables or columns and never rewrites event timestamps.
 
 - `GET /api/timeline` with investigation, search, category, event type,
   severity, confidence, source, repeated-tag and occurred-at range filters.
-- Ascending or descending chronological order with a stable id tiebreaker, so
-  identical timestamps and repeated requests produce a deterministic sequence.
-- Density buckets over **all matching events** (not only the returned page) in
-  `hour`, `day`, `week` or `month` widths; `auto` adapts to the range span.
-- Range bounds (`range_start`, `range_end`), `total`, `returned`, `truncated`,
-  explicit `undated: 0` and a 1–2000 result cap (default 1000).
-- Inverted ranges return `400 invalid_date_range`; unknown investigations return
-  404; invalid vocabulary, bucket, order or limit values return 422.
-- The query reuses the Event Explorer's filter builder, so the two modules can
-  never disagree about which records match.
+- Ascending or descending chronological order with a stable id tiebreaker.
+- Density buckets over all matching events in `hour`, `day`, `week` or `month`
+  widths; `auto` adapts to the range span.
+- Range bounds, `total`, `returned`, `truncated`, explicit `undated: 0` and a
+  1–2000 result cap (default 1000).
+- Frontend module at `/timeline` with relative and custom ranges, clickable
+  density chart, UTC/local timezone toggle, filters, day grouping, bounded
+  rendering and in-page detail panel. The investigation workspace embeds a
+  compact chronology.
 
-**Frontend**
+### Evidence
 
-- Dedicated `/timeline` module with 24-hour, 7-day, 30-day, custom and all-event
-  ranges; older/newer window navigation for relative ranges.
-- Clickable density chart: selecting a bucket zooms to that period, with
-  earlier/later navigation, widening and a clear-zoom control.
-- UTC or local presentation timezone, ascending/descending order, search,
-  investigation, category, severity, confidence, source and tag filters.
-- Day-grouped chronology with severity-coloured markers, category and severity
-  labels, investigation context and timezone-aware times.
-- Selecting a marker opens an in-page detail panel with record metadata and links
-  to the full event and its investigation; the page never substitutes a mock
-  detail.
-- Rendering is bounded: at most 80 rows initially with an explicit "show more"
-  control, and the density chart is condensed to at most 72 bars.
-- Loading skeletons, error/retry, empty states, truncation warning and a note
-  when no events fall inside the range.
-- The investigation workspace embeds a compact chronology (six most recent
-  events, real total, link into the scoped full timeline). The overview module
-  readiness and navigation now mark Timeline as available.
+Schema `0004` introduces `evidence` and `evidence_tags`, with foreign keys to
+`investigations` (cascade delete) and `evidence` (set null on duplicate source).
 
----
+- Imports through `POST /api/investigations/{id}/evidence` (multipart, default
+  50 MiB limit). Files are stored under generated 32-byte hex names; the
+  original filename is metadata only. Upload validation rejects unsafe
+  filenames, unsupported types and oversized files.
+- SHA-256 is computed while streaming. Duplicate content within a case is linked
+  via `duplicate_of_id`.
+- `GET /api/evidence` and `/api/evidence/stats` provide filters, sorting,
+  pagination and integrity overviews.
+- Safe inline previews only: text up to 200,000 bytes and PNG/JPEG/GIF/WebP
+  images. Other types return 415 to the preview route.
+- `POST /api/evidence/{id}/verify` recomputes SHA-256 and size and reports
+  `verified`, `modified` or `missing`. `DELETE` removes the row and stored file.
+- Frontend pages at `/evidence` and `/evidence/:id`, plus an evidence panel in
+  the investigation workspace.
 
-## Files created or changed in Phase 4
+### Log Analysis
 
-**Backend (new)**
+Schema `0005`/`0006` introduce `log_imports` and `log_records`.
 
-- `app/schemas/timeline.py`
-- `app/services/timeline.py`
-- `app/api/routes/timeline.py`
+- `POST /api/logs/import` accepts a multipart upload (25 MiB limit), detects
+  encoding and format, parses plain text, JSON Lines, JSON, CSV and common
+  syslog/application logs, and stores normalised records with original text.
+  Malformed lines become warnings instead of aborting the import.
+- `GET /api/logs` filters by investigation, search, severity, source, host,
+  application, category, import id and timestamp range, with sorting and
+  pagination. `/api/logs/stats` reports totals, severity distribution, top
+  sources, hosts and messages, daily volume and import counts.
+- `POST /api/logs/{id}/convert-to-event` creates an investigation event from a
+  log record, preserving source reference `log:<id>`.
+- Frontend module at `/logs` with import dialog, filters, record table,
+  pagination, detail panel and conversion action.
 
-**Backend (changed)**
+### Network Analysis
 
-- `app/main.py` — mounts the timeline router
+Schema `0007`/`0008` introduce `network_datasets` and `network_records`.
 
-**Frontend (new)**
+- `POST /api/network/import` parses classic PCAP and PCAPNG captures in pure
+  Python (100 MiB limit, 200,000 packet cap) and stores packet metadata only.
+- Extracts Ethernet, IPv4/IPv6, TCP, UDP, ICMP, DNS queries, HTTP metadata and
+  TLS SNI where present.
+- `GET /api/network`, `/api/network/datasets` and `/api/network/stats` provide
+  filters, pagination, protocol distribution, top endpoints and ports and daily
+  volume.
+- `POST /api/network/{id}/convert-to-event` converts a record into an event.
+- Frontend module at `/network` with import dialog, filters, packet table,
+  detail panel and conversion action.
 
-- `lib/api/timeline.ts`
-- `features/timeline/TimelinePage.tsx`
-- `features/timeline/{model,hooks}.ts`
-- `features/timeline/components/InvestigationTimelinePanel.tsx`
+### File Analysis
 
-**Frontend (changed)**
+Client-side page at `/files`. Selected files are read locally in the browser to
+show size, MIME type, last-modified time, SHA-256 hash and a short text preview
+for text-like files. No file is uploaded, executed or stored in the database.
 
-- `App.tsx` — `/timeline` route
-- `lib/navigation.ts` — Timeline available (Phase 4)
-- `lib/version.ts` — milestone label
-- `features/investigations/InvestigationDetailPage.tsx` — timeline panel
+### Correlation Engine
 
-**Docs**
+`GET /api/correlation` gathers events, logs, network records and evidence for
+one investigation or the whole workspace and returns links and clusters. Links
+are heuristic and explainable: direct conversions, shared IP addresses, shared
+domains, shared tags and temporal proximity, each with a reason and score. The
+`/correlation` page runs correlation and displays clusters and links.
 
-- `README.md` — Phase 4 scope, timeline endpoint and rules
-- `DEVELOPMENT_STATUS.md` — this file
+### Reports
 
----
+`GET /api/reports` generates a Markdown report for one investigation or the
+whole workspace, including counts and up to 200 recent items per section. The
+`/reports` page generates, previews and downloads the Markdown file.
 
-## Cumulative validation results
+### Settings
+
+The `/settings` page reads `GET /api/system/info` and shows application, API,
+environment, database location and schema version details.
+
+## Validation
+
+Last checked on 2026-12-27 against the current working tree:
 
 | Command | Result |
 | --- | --- |
-| `ruff check .` (backend) | **Pass** |
-| `tsc --noEmit` (frontend, strict) | **Pass** |
-| `vite build` | **Pass** — 431.41 kB JS / 34.54 kB CSS (125.51 kB / 7.11 kB gzip) |
+| `npm run typecheck` | Pass |
+| `npm run build:web` | Pass — 502.43 kB JS / 36.75 kB CSS (138.68 kB / 7.49 kB gzip) |
+| `npm run lint:backend` (`ruff check .`) | Pass |
+| `python -m pytest` (backend) | 0 tests collected, exit code 5 — no test suite in the repository |
 
-## Live verification (Phase 4)
-
-- Restarted the real backend; `/api/timeline` returned 200 against the existing
-  workspace without any migration or data change.
-- Created a temporary case with five events recorded out of chronological order,
-  including two events sharing one timestamp.
-- `GET /api/timeline?order=asc&bucket=day` returned the five events oldest-first,
-  with identical-timestamp events in a stable id order and daily buckets
-  `12-01:1, 12-02:1, 12-03:1, 12-04:2`.
-- Case-scoped descending request reported `total 5`, `returned 2`,
-  `truncated true`; severity filtering returned only the critical record.
-- In the running interface: markers rendered grouped by day, selecting a marker
-  opened its real record detail, clicking the `12-04` density bar narrowed the
-  range to `2026-12-04 00:00 — 2026-12-05 00:00` with hourly density and two
-  events, and the investigation workspace showed the embedded timeline
-  (`5 events in this case`) with links to the full timeline.
-- No console errors were produced by the timeline. The temporary case was deleted
-  and the workspace returned to zero investigations and zero events.
-
-### Phase 5 — Evidence Management
-
-Evidence is now a first-class, investigation-scoped record with secure local
-storage and integrity verification.
-
-**Backend**
-
-- Schema `0004` introduces `evidence` and `evidence_tags`, with foreign keys
-  to `investigations` (cascade delete) and `evidence` (set null on duplicate
-  source), plus indexes on investigation, import time, type, status, integrity,
-  SHA-256 and investigation+imported time.
-- `POST /api/investigations/{id}/evidence` accepts multipart uploads with a
-  25 MiB limit, title/description/type/source/notes/tags/metadata fields.
-- Files are streamed into an application-controlled data directory under a
-  generated 32-byte hex filename; the original filename is metadata only.
-  Extensions, MIME sniffing, path traversal, symlink traversal and oversized
-  uploads are rejected before storage.
-- SHA-256 is computed while streaming. Duplicate content within a case is
-  detected and linked via `duplicate_of_id`.
-- `GET /api/evidence` lists with investigation, search, type, status, integrity,
-  tags, import-date range, sorting and pagination. `GET /api/evidence/stats`
-  reports totals, bytes, recent imports, duplicates, type/integrity breakdowns
-  and top tags.
-- `GET /api/evidence/{id}/content` serves safe inline previews only (text up
-  to 256 KiB or images up to 5 MiB); every other type returns 415.
-  `GET /api/evidence/{id}/download` returns the original file with its original
-  filename.
-- `POST /api/evidence/{id}/verify` recomputes SHA-256 and size and reports
-  `verified`, `modified` or `missing`, with an explicit limitation statement.
-  `DELETE /api/evidence/{id}` removes the database row and stored file.
-
-**Frontend**
-
-- `/evidence` registry with search, type/status/integrity filters, tag and
-  date-range filters, sorting, pagination and a dense table.
-- `/evidence/:id` detail with safe text or image preview, metadata, SHA-256,
-  tags, integrity badge, verify and delete actions, and an explicit
-  unsupported-preview message for other formats.
-- Investigation workspace embeds an evidence panel with counts, integrity
-  overview and recent records.
-- Navigation and module readiness mark Evidence as available.
-
-### Phase 6 — Log Analysis
-
-Log analysis is now a working module for importing, normalising, searching and
-examining structured and unstructured log records.
-
-**Backend**
-
-- Schema `0005`/`0006` introduce `log_imports` and `log_records`.
-- `POST /api/logs/import` accepts a multipart upload with an investigation id,
-  detects encoding and format, streams the file (25 MiB limit), parses it and
-  stores normalized records with original text and parsed fields.
-- Parsers for plain text, JSON Lines, JSON, CSV and common syslog/application
-  formats. Malformed lines produce warnings instead of aborting.
-- `GET /api/logs` filters by investigation, search, severity, source, host,
-  application, category, import id and timestamp range, with sorting and
-  pagination.
-- `GET /api/logs/stats` reports totals, severity distribution, top sources,
-  hosts and messages, daily volume and import counts.
-- `POST /api/logs/{id}/convert-to-event` creates an investigation event from a
-  log record (or returns the existing conversion), preserving source reference
-  `log:<id>`.
-
-**Frontend**
-
-- `/logs` module with import dialog, filters, dense record table, pagination,
-  record detail panel, raw record view, parsed fields and conversion action.
-- Analysis summary panel with severity distribution and top sources.
-- Navigation and module readiness mark Log Analysis as available.
-
-### Phase 7 — Network Analysis
-
-Passive network analysis now imports authorised PCAP/PCAPNG captures and
-presents normalized packet records and statistics.
-
-**Backend**
-
-- Schema `0007`/`0008` introduce `network_datasets` and `network_records`.
-- `POST /api/network/import` accepts a multipart upload with an investigation
-  id, parses classic PCAP and PCAPNG captures in pure Python and stores packet
-  metadata only.
-- Extracts Ethernet, IPv4/IPv6, TCP, UDP, ICMP, DNS queries, HTTP metadata and
-  TLS SNI where present.
-- `GET /api/network` filters by dataset, investigation, protocol, source and
-  destination IP, port, search and timestamp range, with pagination.
-- `GET /api/network/stats` reports protocol distribution, top endpoints and
-  ports and daily volume.
-- `POST /api/network/{id}/convert-to-event` converts a packet observation into
-  an investigation event.
-
-**Frontend**
-
-- `/network` module with capture import dialog, filters, packet table,
-  pagination, record detail panel and conversion action.
-- Capture summary with protocol, endpoint and port statistics.
-- Navigation and module readiness mark Network Analysis as available.
-
-### Phase 8 — Correlation Engine
-
-Correlation now links records across modules using explainable heuristics.
-
-**Backend**
-
-- `GET /api/correlation` gathers events, logs, network records and evidence for
-  an investigation (or the whole workspace) and returns links and clusters.
-- Links are derived from direct conversions, shared IP addresses, shared
-  domains, shared tags and temporal proximity.
-
-**Frontend**
-
-- `/correlation` module runs correlation and displays clusters and links with
-  reasons and scores.
-
-### Phase 9 — Reports
-
-Reporting now aggregates stored investigation data into Markdown reports.
-
-**Backend**
-
-- `GET /api/reports` generates a Markdown report for an investigation or the
-  whole workspace, including counts and records.
-
-**Frontend**
-
-- `/reports` module generates, previews and downloads Markdown reports.
-
-### Phase 10 — Settings
-
-Settings now exposes workspace configuration and version information.
-
-**Frontend**
-
-- `/settings` module displays application, API, milestone, environment and
-  database schema details.
+Automated tests were removed from the repository in commit `041bca7`
+("Remove test suites and tooling"). No test runner is configured for the
+frontend.
 
 ## Known limitations
 
@@ -293,18 +154,18 @@ Settings now exposes workspace configuration and version information.
    convention.
 4. Presentation timezone is a UTC/local toggle, not an arbitrary IANA zone
    picker. Stored and compared timestamps are always UTC.
-5. Events cannot be undated (schema requirement), so "missing timestamp"
-   handling is explicit rejection at write time and `undated: 0` on read, not a
-   separate undated lane.
-6. The timeline is derived on every request; there is no materialised index or
-   cache. This keeps it consistent with events but costs a grouped query over
-   the filtered set for very large workspaces.
-7. Phase 3 limitations still apply: free-form event types, no audit trail, no
-   event reassignment, search excludes tags/metadata, and the case delete
-   confirmation does not enumerate cascaded events.
-8. The desktop bundle still does not start the backend itself (Phase 10);
-   installer artifacts were not produced in this phase.
-
-## Next phase (not started)
-
-Phase 5 — Evidence Management. Awaiting authorisation.
+5. Events cannot be undated (schema requirement), so missing timestamps are
+   rejected at write time and `undated: 0` is reported on read.
+6. The timeline is derived on every request and correlation is computed on
+   demand; neither has a materialised index or cache.
+7. There is no audit trail, no event reassignment between cases, search excludes
+   tags and metadata, and the case delete confirmation does not enumerate
+   cascaded records.
+8. The desktop production bundle does not start the backend by itself. The
+   `npm run dev:desktop` script starts both together. Desktop installers were
+   not built during the last check.
+9. Reports include at most 200 recent items per section.
+10. Log imports are limited to 25 MiB and network captures to 100 MiB /
+    200,000 packets.
+11. File Analysis runs only in the browser session; results are not saved to
+    the workspace.

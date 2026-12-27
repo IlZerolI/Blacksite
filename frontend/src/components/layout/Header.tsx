@@ -21,11 +21,6 @@ export function Header() {
         <span className="truncate font-medium text-ink">
           {current?.label ?? "Unknown section"}
         </span>
-        {current && (
-          <span className="ml-1 hidden shrink-0 border border-line px-1.5 py-[1px] font-mono text-3xs tracking-[0.08em] text-faint sm:inline">
-            {current.phase === null ? "PLANNED" : `PHASE ${current.phase}`}
-          </span>
-        )}
       </div>
 
       <div className="flex shrink-0 items-center gap-3">

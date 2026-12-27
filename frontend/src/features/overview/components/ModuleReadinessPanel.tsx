@@ -11,7 +11,8 @@ export function ModuleReadinessPanel() {
       hint={`${available} of ${NAVIGATION.length} modules available`}
       bodyClassName="p-0"
     >
-      <table className="w-full text-left">
+      <div className="overflow-x-auto">
+        <table className="w-full text-left">
         <thead>
           <tr className="border-b border-line">
             <th className="label-caps px-3 py-2 font-semibold">Module</th>
@@ -46,7 +47,8 @@ export function ModuleReadinessPanel() {
             );
           })}
         </tbody>
-      </table>
+        </table>
+      </div>
     </Panel>
   );
 }

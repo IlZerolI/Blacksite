@@ -100,7 +100,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(network.router, prefix="/api")
     app.include_router(correlation.router, prefix="/api")
     app.include_router(reports.router, prefix="/api")
-    app.include_router(reports.router, prefix="/api")
 
     @app.get("/api", include_in_schema=False)
     def api_root() -> JSONResponse:
