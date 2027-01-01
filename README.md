@@ -27,7 +27,7 @@ over HTTP at `http://127.0.0.1:8756`.
 
 - **Node.js 20+** and npm
 - **Python 3.11+** with the `venv` module
-- **Rust** (stable toolchain) and **WebView2** — required only for the desktop
+- **Rust** (stable toolchain) and **WebView2**  -  required only for the desktop
   shell (`npm run dev:desktop`, `npm run build:desktop`). The browser-based
   development mode does not need Rust.
 
@@ -50,7 +50,7 @@ installs the frontend and desktop Node dependencies.
 
 ## Start the server and the client
 
-The quickest way — one command starts the backend server and the browser client
+The quickest way  -  one command starts the backend server and the browser client
 together:
 
 ```bash
@@ -68,10 +68,10 @@ Stop both processes with `Ctrl+C` in the terminal.
 If you want two separate terminals (for example to restart only one side):
 
 ```bash
-# Terminal 1 — backend server only
+# Terminal 1  -  backend server only
 npm run dev:backend
 
-# Terminal 2 — web client only
+# Terminal 2  -  web client only
 npm run dev:web
 ```
 
